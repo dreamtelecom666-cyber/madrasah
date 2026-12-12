@@ -45,6 +45,7 @@ canvas{border:2px dashed var(--g);border-radius:8px;width:100%;max-width:320px;t
 <body>
 <header><h1>প্রশ্নঘর</h1><p>বিষয় ও অধ্যায় বেছে নিন, প্রশ্নপত্র তৈরি করুন</p></header>
 <main>
+<div class="card noprint" id="warn" style="display:none;background:#fff4d6;border-color:#e0b64a"></div>
 <section class="card noprint">
   <div class="row tabs" id="tabs"></div>
   <div class="grid" style="margin-top:8px">
@@ -131,46 +132,93 @@ $('types').innerHTML=Object.entries(TYPES).map(([k,v])=>`<label><input type="che
 const early_=()=>['প্লে','নার্সারি'].includes($('cls').value);
 const context=()=>`বাংলাদেশের ${group} ধারা, শ্রেণি: ${$('cls').value}, বিষয়: ${$('sub').value}। ${group==='মাদ্রাসা'?'বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড':group==='টেকনিক্যাল'?'বাংলাদেশ কারিগরি শিক্ষা বোর্ড':'NCTB'} এর পাঠ্যবইয়ের আলোকে।`;
 
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const textOf=c=>Array.isArray(c)?c.map(x=>x.text||'').join(''):String(c??'');
+const timed=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('সময় শেষ')),ms))]);
+const puterReady=()=>{try{return !!window.puter?.auth?.isSignedIn()}catch(e){return false}};
+let nextFree=0, note=()=>{};
+
+// বিনা সাইন-ইন সেবা: এক IP থেকে প্রায় ৪৫ সেকেন্ডে একটি অনুরোধ
+async function freeAI(prompt){
+ for(let tryNo=0;tryNo<3;tryNo++){
+  while(Date.now()<nextFree){note(`পরের অংশের জন্য অপেক্ষা: ${bn(Math.ceil((nextFree-Date.now())/1000))} সেকেন্ড`);await sleep(1000)}
+  note('প্রশ্ন তৈরি হচ্ছে…');
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),90000);
+  try{
+   const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai-fast',messages:[{role:'user',content:prompt}]}),signal:ctl.signal});
+   nextFree=Date.now()+46000;
+   if(r.status===402||r.status===429){nextFree=Date.now()+1000*(+r.headers.get('Retry-After')||46);continue}
+   if(!r.ok)throw Error('সার্ভার ত্রুটি '+r.status);
+   const text=(await r.json()).choices?.[0]?.message?.content;
+   if(!text)throw Error('খালি উত্তর');
+   return text;
+  }finally{clearTimeout(t)}
+ }
+ throw Error('ফ্রি সেবার সীমা শেষ, কিছুক্ষণ পরে চেষ্টা করুন');
+}
+async function puterAI(prompt){note('প্রশ্ন তৈরি হচ্ছে…');const r=await timed(puter.ai.chat(prompt),90000);return textOf(r?.message?.content??r)}
+async function geminiAI(prompt){
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':GEMINI_KEY},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+ if(!r.ok)throw Error('সার্ভার ত্রুটি '+r.status);
+ return (await r.json()).candidates[0].content.parts.map(p=>p.text||'').join('');
+}
+// সাইন-ইন উইন্ডো নিজে থেকে কখনো খোলে না: Puter ব্যবহার হয় শুধু আগে থেকে সাইন-ইন থাকলে
 async function askAI(prompt){
- try{
-  if(!window.puter) throw Error('unavailable');
-  const r=await Promise.race([puter.ai.chat(prompt),new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),90000))]);
-  const c=r?.message?.content ?? r;
-  return Array.isArray(c)?c.map(x=>x.text||'').join(''):String(c);
- }catch(e){
-  if(!GEMINI_KEY) throw e;
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':GEMINI_KEY},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
-  if(!r.ok) throw Error('failed');
-  return (await r.json()).candidates[0].content.parts.map(p=>p.text||'').join('');
+ const list=[puterReady()&&puterAI,freeAI,GEMINI_KEY&&geminiAI].filter(Boolean);
+ let last;
+ for(const f of list){try{return await f(prompt)}catch(e){console.warn(e);last=e}}
+ throw last;
+}
+function warn(m,alt){
+ const w=$('warn');w.textContent='⚠️ '+m;w.style.display='block';
+ if(alt&&window.puter&&!puterReady()&&location.protocol.startsWith('http')){
+  const b=document.createElement('button');b.textContent='বিকল্প সংযোগ চালু করুন (সাইন-ইন লাগবে)';b.style.display='block';
+  b.onclick=async()=>{try{await puter.auth.signIn({attempt_temp_user_creation:true});w.textContent='✅ সংযোগ হয়েছে। এবার "প্রশ্ন সাজেস্ট করুন" চাপুন।'}catch(e){toast('সংযোগ সম্পন্ন হয়নি')}};
+  w.appendChild(b);
  }
 }
-const parseArr=t=>JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+function why(e){return'প্রশ্ন আনা যায়নি। ইন্টারনেট দেখে কিছুক্ষণ পরে আবার চেষ্টা করুন। কারণ: '+(e?.error?.message||e?.message||e?.msg||'অজানা')}
+// উত্তর মাঝপথে কেটে গেলেও সম্পূর্ণ প্রশ্নগুলো উদ্ধার করে
+function parseArr(t){
+ const i=t.indexOf('[');if(i<0)throw Error('উত্তরের গঠন ঠিক নেই');
+ const s=t.slice(i);
+ try{return JSON.parse(s.slice(0,s.lastIndexOf(']')+1))}catch(e){}
+ for(let j=s.lastIndexOf('}');j>0;j=s.lastIndexOf('}',j-1)){try{return JSON.parse(s.slice(0,j+1)+']')}catch(e){}}
+ throw Error('উত্তরের গঠন ঠিক নেই');
+}
 const svgURL=s=>{if(!/^\s*<svg/i.test(s||''))return'';if(!s.includes('xmlns='))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)};
 
-$('getChaps').onclick=async()=>{const b=$('getChaps');b.disabled=true;toast('অধ্যায় আনা হচ্ছে…');
+$('getChaps').onclick=async()=>{const b=$('getChaps');b.disabled=true;toast('অধ্যায় আনা হচ্ছে…');note=toast;
  try{const a=parseArr(await askAI(context()+' অধ্যায়গুলোর নাম ক্রমানুসারে শুধু JSON string array হিসেবে দাও।'));
   $('chaps').innerHTML=a.map(x=>`<option value="${esc(x)}">`).join('');$('chap').value=a[0]||'';toast('অধ্যায় ঘরে তালিকা পাবেন। বইয়ের সূচিপত্রের সাথে মিলিয়ে নিন।')}
- catch(e){toast('তালিকা এখন আনা যাচ্ছে না। অধ্যায়ের নাম নিজে লিখুন।')}
+ catch(e){warn(why(e),true);toast('তালিকা আনা যায়নি। অধ্যায়ের নাম নিজে লিখুন।')}
  b.disabled=false};
 
 $('gen').onclick=async()=>{
  const types=[...$('types').querySelectorAll(':checked')].map(x=>x.value);
  if(!types.length)return toast('অন্তত একটি ধরন বেছে নিন');
  const n=Math.min(15,Math.max(1,+$('count').value||5)), b=$('gen');b.disabled=true;b.textContent='প্রশ্ন তৈরি হচ্ছে…';
- const prompt=`${context()} অধ্যায়: ${$('chap').value||'সম্পূর্ণ বই'}। কঠিনতা: ${$('level').value}। ${$('extra').value}
-প্রতিটি ধরনে ${n}টি প্রশ্ন বানাও (match ধরনে ১টি প্রশ্ন, তাতে ${n}টি জোড়া)। ধরন: ${types.map(t=>t+'='+TYPES[t]).join(', ')}।
-বিষয় ইংরেজি হলে ইংরেজিতে, আরবি হলে আরবিতে প্রশ্ন লেখ। গণিতে ইউনিকোড চিহ্ন (×÷√²³π) ব্যবহার কর, LaTeX নয়।
-যেখানে চিত্র গুরুত্বপূর্ণ এবং অবশ্যই pic ধরনে, "svg" ঘরে সরল ও সঠিক একটি SVG (viewBox সহ) দাও।
-${early_()?'শিশুদের জন্য খুব ছোট, সহজ প্রশ্ন; ছবি হিসেবে ইমোজি ব্যবহার করতে পারো।':''}
-শুধু JSON array দাও, অন্য কিছু নয়। গঠন: {"type":"mcq","q":"...","options":["..","..","..",".."],"answer":"...","pairs":[["বাম","ডান"]],"svg":""}
-mcq এর answer হুবহু একটি option হবে, blank এ শূন্যস্থান "______", tf এর answer "সত্য" বা "মিথ্যা"।`;
- try{
-  const a=parseArr(await askAI(prompt)).filter(x=>x&&TYPES[x.type]&&(x.q||x.pairs));
-  if(!a.length)throw Error('empty');
-  a.forEach(x=>add(x));toast(bn(a.length)+'টি প্রশ্ন যোগ হয়েছে। ব্যবহারের আগে উত্তর যাচাই করুন।');
- }catch(e){console.warn(e);
-  const a=offline(types,n);a.forEach(x=>add(x));
-  toast(a.length?'স্মার্ট সাজেশন এখন পাওয়া যাচ্ছে না, তাই মজুত অনুশীলনী প্রশ্ন দেওয়া হলো (অধ্যায়ভিত্তিক নয়)।':'এখন প্রশ্ন আনা যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
+ const make=(t,k)=>`${context()} অধ্যায়: ${$('chap').value||'সম্পূর্ণ বই'}। কঠিনতা: ${$('level').value}। ${$('extra').value}
+${t==='match'?`ডান-বাম মিলকরণের ১টি প্রশ্ন বানাও, তাতে ${k}টি জোড়া।`:`"${TYPES[t]}" ধরনের ${k}টি প্রশ্ন বানাও।`}
+বিষয় ইংরেজি হলে ইংরেজিতে, আরবি হলে আরবিতে লেখ। LaTeX নয়, ইউনিকোড চিহ্ন দাও। উত্তর সংক্ষিপ্ত রাখো।
+${t==='pic'?'প্রতিটি প্রশ্নে "svg" ঘরে খুব ছোট ও সরল একটি SVG (viewBox সহ) দাও।':''}
+${early_()?'শিশুদের জন্য খুব ছোট ও সহজ প্রশ্ন।':''}
+শুধু JSON array দাও, অন্য কিছু নয়। গঠন: ${t==='match'?'[{"type":"match","q":"","pairs":[["বাম","ডান"]]}]':t==='mcq'?'[{"type":"mcq","q":"...","options":["..","..","..",".."],"answer":"হুবহু একটি option"}]':t==='tf'?'[{"type":"tf","q":"...","answer":"সত্য বা মিথ্যা"}]':`[{"type":"${t}","q":"...","answer":"..."${t==='pic'?',"svg":"<svg ...>"':''}}]`}${t==='blank'?' শূন্যস্থান "______" দিয়ে দেখাও।':''}`;
+ note=m=>b.textContent=m;
+ let done=0,failed=null;const missing=[];
+ for(const t of types){
+  const k=t==='pic'?Math.min(n,2):['creative','essay'].includes(t)?Math.min(n,3):Math.min(n,8);
+  try{
+   const a=parseArr(await askAI(make(t,k))).filter(x=>x&&(x.q||x.pairs));
+   if(!a.length)throw Error('খালি উত্তর');
+   const before=items.length;a.forEach(x=>add({...x,type:t,marks:undefined}));done+=items.length-before;save();render();
+  }catch(e){console.warn(e);failed=e;missing.push(t)}
+ }
+ if(failed){
+  warn(why(failed),true);
+  const a=offline(missing,n);a.forEach(x=>add(x));
+  toast(done?bn(done)+'টি প্রশ্ন এসেছে, কিছু ধরন বাকি আছে।':a.length?'মজুত গণিত প্রশ্ন দেওয়া হলো (অধ্যায়ভিত্তিক নয়)।':'প্রশ্ন আনা যায়নি। উপরের হলুদ বার্তাটি দেখুন।');
+ }else{$('warn').style.display='none';toast(bn(done)+'টি প্রশ্ন যোগ হয়েছে। ব্যবহারের আগে উত্তর যাচাই করুন।')}
  b.disabled=false;b.textContent='✨ প্রশ্ন সাজেস্ট করুন';save();render();
 };
 function add(x){
@@ -180,10 +228,10 @@ function add(x){
  items.push(q);
 }
 
-// মজুত প্রশ্ন: শুধু গণিত ও প্লে-নার্সারি
+// মজুত প্রশ্ন: শুধু গণিত
 function offline(types,n){
  const out=[],math=$('sub').value==='গণিত',kid=early_();
- if(!math&&!kid)return out;
+ if(!math)return out;
  const hard=$('level').value,max=kid?5:hard==='সহজ'?20:hard==='কঠিন'?500:100,r=()=>1+Math.random()*max|0;
  const sum=()=>{const a=r(),b=r();return[`${bn(a)} + ${bn(b)}`,bn(a+b),a+b]};
  for(const t of types){
