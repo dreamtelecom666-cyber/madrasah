@@ -39,12 +39,66 @@ table.m{margin-left:22px;border-collapse:collapse}table.m td{border:1px solid #7
 canvas{border:2px dashed var(--g);border-radius:8px;width:100%;max-width:320px;touch-action:none;display:block;margin-bottom:4px}
 .ok{color:#0a7a3d;font-weight:700}.no{color:#b3261e;font-weight:700}
 @media(max-width:520px){.grid{grid-template-columns:1fr}}
-@media print{header,.noprint,.tools,#toast,.practice{display:none!important}body{background:#fff}main{max-width:none;padding:0}#paper{border:0;padding:0}@page{size:A4;margin:14mm}}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+header a{color:#fff;text-decoration:none}
+.btn{display:inline-block;padding:10px 18px;border-radius:30px;font-weight:700;text-decoration:none;border:2px solid var(--g);color:var(--g);background:#fff;cursor:pointer;width:auto}
+.btn.main{background:#f4b63f;border-color:#f4b63f;color:#1d1a10}
+header .btn{padding:6px 14px;color:var(--g)}header .btn.main{color:#1d1a10}
+#home{max-width:900px;margin:auto;padding:12px}
+.hero{text-align:center;background:linear-gradient(150deg,#0f6b4f,#0a4a37);color:#fff;border-radius:20px;padding:34px 18px}
+.hero h2{font-size:clamp(26px,7vw,40px);line-height:1.35;margin:0 0 8px}.hero h2 span{color:#f4b63f}
+#home h3{text-align:center;font-size:22px;margin:28px 0 12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.three>*{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0}
+.three b{display:block;font-size:17px}.three small{display:block;font-size:14px;color:#4c5f56}
+.pick{text-align:left;width:100%}
+details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}summary{cursor:pointer;font-weight:700}
+footer{text-align:center;color:#4c5f56;font-size:14px;padding:24px 0}
+#app{display:none}body.making #app{display:block}body.making #home{display:none}
+@media(max-width:620px){.three{grid-template-columns:1fr}}
+@media print{#home,#app{display:block}#home,header,.noprint,.tools,#toast,.practice{display:none!important}body{background:#fff}main{max-width:none;padding:0}#paper{border:0;padding:0}@page{size:A4;margin:14mm}}
 </style>
 </head>
 <body>
-<header><h1>প্রশ্নঘর</h1><p>বিষয় ও অধ্যায় বেছে নিন, প্রশ্নপত্র তৈরি করুন</p></header>
-<main>
+<header><a href="#"><h1>প্রশ্নঘর</h1></a><a class="btn main" href="#make">প্রশ্ন বানান</a></header>
+<div id="home">
+ <section class="hero">
+  <h2>প্রশ্নপত্র বানান<br><span>কয়েক ধাপেই</span></h2>
+  <p>স্কুল, মাদ্রাসা ও টেকনিক্যাল শিক্ষকদের জন্য। শ্রেণি, বিষয় ও অধ্যায় বেছে নিন, তারপর প্রিন্ট করুন।</p>
+  <a class="btn main" href="#make">বিনামূল্যে শুরু করুন</a>
+ </section>
+ <h3>কোন বিভাগের প্রশ্ন?</h3>
+ <div class="three">
+  <button class="pick" data-g="স্কুল"><b>🏫 স্কুল</b><small>প্লে থেকে দ্বাদশ শ্রেণি</small></button>
+  <button class="pick" data-g="মাদ্রাসা"><b>🕌 মাদ্রাসা</b><small>ইবতেদায়ি, দাখিল ও আলিম</small></button>
+  <button class="pick" data-g="টেকনিক্যাল"><b>🛠️ টেকনিক্যাল</b><small>ভোকেশনাল ও বিএম</small></button>
+ </div>
+ <h3>তিন ধাপে প্রশ্নপত্র</h3>
+ <div class="three">
+  <div><b>১. বেছে নিন</b><small>শ্রেণি, বিষয়, অধ্যায় ও কঠিনতা</small></div>
+  <div><b>২. সাজান</b><small>সাজেস্ট করা প্রশ্ন বদলান বা নিজের প্রশ্ন যোগ করুন</small></div>
+  <div><b>৩. প্রিন্ট করুন</b><small>প্রিন্ট, PDF বা Word ফাইল নিন</small></div>
+ </div>
+ <h3>যা যা পাবেন</h3>
+ <div class="three">
+  <div><b>নানা ধরনের প্রশ্ন</b><small>MCQ, শূন্যস্থান, মিলকরণ, সৃজনশীল ও আরও</small></div>
+  <div><b>ছবিসহ প্রশ্ন</b><small>চিত্রভিত্তিক প্রশ্ন ও নিজের ছবি যোগ</small></div>
+  <div><b>উত্তরপত্র ও অনুশীলন</b><small>শিশুরা আঙুল দিয়ে লিখেও উত্তর দিতে পারে</small></div>
+ </div>
+ <h3>সাধারণ জিজ্ঞাসা</h3>
+ <details><summary>টাকা লাগে?</summary>না, এখন বিনামূল্যে ব্যবহার করা যায়। প্রশ্ন সাজেস্টের দৈনিক সীমা আছে।</details>
+ <details><summary>প্রশ্ন কি বোর্ডের বই থেকে হুবহু?</summary>না। এগুলো সাজেশন, তাই ব্যবহারের আগে বই মিলিয়ে উত্তর যাচাই করুন।</details>
+ <details><summary>আমার প্রশ্ন কোথায় থাকে?</summary>আপনার এই ব্রাউজারেই সংরক্ষিত থাকে। ব্রাউজারের ডেটা মুছলে হারিয়ে যাবে।</details>
+ <footer>© ২০২৬ প্রশ্নঘর</footer>
+</div>
+<main id="app">
+<section class="card noprint" id="setup" style="display:none">
+ <b>মালিকের সেটিংস: Google সংযোগ</b>
+ <p>Google AI Studio থেকে নেওয়া key এখানে বসান। এটি শুধু এই ফোনের ব্রাউজারে থাকবে।</p>
+ <input id="key" type="password" placeholder="API key" autocomplete="off">
+ <div class="row"><button class="pri" id="keySave">সংরক্ষণ ও পরীক্ষা</button><button id="keyDel">key মুছুন</button></div>
+ <p id="keyMsg"></p>
+</section>
 <div class="card noprint" id="warn" style="display:none;background:#fff4d6;border-color:#e0b64a"></div>
 <section class="card noprint">
   <div class="row tabs" id="tabs"></div>
@@ -157,14 +211,16 @@ async function freeAI(prompt){
  throw Error('ফ্রি সেবার সীমা শেষ, কিছুক্ষণ পরে চেষ্টা করুন');
 }
 async function puterAI(prompt){note('প্রশ্ন তৈরি হচ্ছে…');const r=await timed(puter.ai.chat(prompt),90000);return textOf(r?.message?.content??r)}
+const myKey=()=>{try{return GEMINI_KEY||localStorage.getItem('pgk')||''}catch(e){return GEMINI_KEY}};
 async function geminiAI(prompt){
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':GEMINI_KEY},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
- if(!r.ok)throw Error('সার্ভার ত্রুটি '+r.status);
+ note('প্রশ্ন তৈরি হচ্ছে…');
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':myKey()},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+ if(!r.ok)throw Error('Google ত্রুটি '+r.status+': '+((await r.json().catch(()=>({}))).error?.message||''));
  return (await r.json()).candidates[0].content.parts.map(p=>p.text||'').join('');
 }
 // সাইন-ইন উইন্ডো নিজে থেকে কখনো খোলে না: Puter ব্যবহার হয় শুধু আগে থেকে সাইন-ইন থাকলে
 async function askAI(prompt){
- const list=[puterReady()&&puterAI,freeAI,GEMINI_KEY&&geminiAI].filter(Boolean);
+ const list=myKey()?[geminiAI]:[puterReady()&&puterAI,freeAI].filter(Boolean);
  let last;
  for(const f of list){try{return await f(prompt)}catch(e){console.warn(e);last=e}}
  throw last;
@@ -326,6 +382,18 @@ $('word').onclick=async()=>{
 // শিরোনামে শ্রেণি-বিষয় দেখানো
 $('gen').addEventListener('click',()=>{saved.head=`শ্রেণি: ${$('cls').value} | বিষয়: ${$('sub').value}`},true);
 setGroup('স্কুল');render();
+const route=()=>{document.body.classList.toggle('making',['#make','#setup'].includes(location.hash));$('setup').style.display=location.hash==='#setup'?'block':'none';scrollTo(0,0)};
+$('keySave').onclick=async()=>{
+ const k=$('key').value.trim();if(!k)return toast('key বসান');
+ try{localStorage.setItem('pgk',k)}catch(e){return toast('সংরক্ষণ করা যায়নি')}
+ $('key').value='';$('keyMsg').textContent='পরীক্ষা হচ্ছে…';
+ try{await geminiAI('শুধু "ঠিক" লেখো।');$('keyMsg').textContent='✅ সংযোগ ঠিক আছে। এবার "প্রশ্ন বানান" চাপুন।'}
+ catch(e){$('keyMsg').textContent='❌ '+e.message}
+ note=()=>{};
+};
+$('keyDel').onclick=()=>{try{localStorage.removeItem('pgk')}catch(e){}$('keyMsg').textContent='key মুছে ফেলা হয়েছে।'};
+addEventListener('hashchange',route);route();
+document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{setGroup(b.dataset.g);location.hash='make'});
 </script>
 </body>
-</html>
+                      </html>
