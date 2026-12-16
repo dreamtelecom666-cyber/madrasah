@@ -5,7 +5,7 @@ window.addEventListener('error',function(e){try{var h=document.getElementById('v
 </script>
 <script>
 /* ===== সেটআপ: Apps Script Web App URL এখানে বসান (https://script.google.com/macros/s/.../exec) ===== */
-window.WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwRXZarvzqXtmDMHBoqtLCISUPKxcOtbVcGeoqTbz3gnS5QRDnu_pwKP1c7s99rSaXJlw/exec';
+window.WEBAPP_URL = '';
 /* ================================================================================================ */
 (function(){
  function call(fn,args){
@@ -19,7 +19,7 @@ window.WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwRXZarvzqXtmDMHBoq
   if(k=='withSuccessHandler')return function(f){return chain(f,err)};
   if(k=='withFailureHandler')return function(f){return chain(ok,f)};
   return function(){var a=[].slice.call(arguments);
-   call(k,a).then(function(v){if(ok)ok(v)},function(e){if(err)err({message:e.message});else console.error('SRVERR',k,e.message)})}}})}
+   call(k,a).then(function(v){if(/^(saveKey|uploadMarks|deleteExam|setManagementCredentials)$/.test(k)){try{localStorage.removeItem('initCache:'+location.pathname)}catch(x){}}if(ok)ok(v)},function(e){if(err)err({message:e.message});else console.error('SRVERR',k,e.message)})}}})}
  window.google={script:{run:chain(null,null)}};
 })();
 </script>
@@ -466,15 +466,29 @@ function idCardH(s){const pr=S.pr||'#0f7a35',pr2=S.pr2||pr,yr=new Date().getFull
 <div style="background:linear-gradient(135deg,${pr},${pr2});color:#fff;padding:10px 8px 34px;display:flex;align-items:center;gap:8px;justify-content:center">${S.logo?`<img src="${S.logo}" style="height:38px;width:38px;object-fit:contain;background:#fff;border-radius:50%;padding:2px">`:''}<div style="text-align:left;line-height:1.2"><div style="font-weight:700;font-size:13px">${esc(S.name)}</div><div style="font-size:9px;opacity:.9">${esc(S.addr||'')}</div></div></div>
 <div style="margin:-26px auto 0;width:92px;height:110px;border:3px solid #fff;border-radius:8px;overflow:hidden;background:#e8e8e8;box-shadow:0 1px 4px #0004">${s.photo?`<img src="${esc(s.photo)}" style="width:100%;height:100%;object-fit:cover">`:`<div style="padding-top:38px;font-size:11px;color:#777">ছবি নেই</div>`}</div>
 <div style="font-weight:700;font-size:16px;margin:6px 6px 0;color:${pr}">${esc(nm)}</div>${s.nameBn&&s.name?`<div style="font-size:10px;color:#666">${esc(s.name)}</div>`:''}
-<table style="margin:6px auto 0;font-size:11.5px;text-align:left;border-collapse:collapse"><tr><td style="padding:1px 6px;color:#666">শ্রেণি</td><td style="padding:1px 4px"><b>: ${esc(s.cls)}</b></td></tr><tr><td style="padding:1px 6px;color:#666">রোল</td><td style="padding:1px 4px"><b>: ${esc(s.roll)}</b></td></tr><tr><td style="padding:1px 6px;color:#666">আইডি</td><td style="padding:1px 4px"><b>: ${esc(s.id)}</b></td></tr>${s.father?`<tr><td style="padding:1px 6px;color:#666">পিতা</td><td style="padding:1px 4px">: ${esc(s.father)}</td></tr>`:''}${s.mobile?`<tr><td style="padding:1px 6px;color:#666">মোবাইল</td><td style="padding:1px 4px">: ${esc(s.mobile)}</td></tr>`:''}${s.blood?`<tr><td style="padding:1px 6px;color:#666">রক্ত</td><td style="padding:1px 4px">: ${esc(s.blood)}</td></tr>`:''}</table>
-<div style="position:absolute;left:0;right:0;bottom:22px">${q?`<img src="${q}" style="width:84px;height:84px">`:''}</div>
+<table style="margin:6px auto 0;font-size:10.5px;text-align:left;border-collapse:collapse"><tr><td style="padding:0 6px;color:#666">শ্রেণি</td><td style="padding:0 4px"><b>: ${esc(s.cls)}</b></td></tr><tr><td style="padding:0 6px;color:#666">রোল</td><td style="padding:0 4px"><b>: ${esc(s.roll)}</b></td></tr><tr><td style="padding:0 6px;color:#666">আইডি</td><td style="padding:0 4px"><b>: ${esc(s.id)}</b></td></tr>${s.father?`<tr><td style="padding:0 6px;color:#666">পিতা</td><td style="padding:0 4px">: ${esc(s.father)}</td></tr>`:''}${s.mobile?`<tr><td style="padding:0 6px;color:#666">মোবাইল</td><td style="padding:0 4px">: ${esc(s.mobile)}</td></tr>`:''}${s.blood?`<tr><td style="padding:0 6px;color:#666">রক্ত</td><td style="padding:0 4px">: ${esc(s.blood)}</td></tr>`:''}</table>
+<div style="position:absolute;left:0;right:0;bottom:22px">${q?`<img src="${q}" style="width:70px;height:70px">`:''}</div>
 <div style="position:absolute;left:0;right:0;bottom:0;background:${pr};color:#fff;font-size:10px;padding:4px">শিক্ষাবর্ষ ${yr} · QR স্ক্যান করে হাজিরা</div></div>`}
-function idShow(i){const s=MD('stu')[i];if(!s)return;let v=$('idv');if(!v){alert('শিক্ষার্থী পেজ থেকে খুলুন');return}v.innerHTML=`<div class="card" style="margin-top:10px"><h3 style="margin:0 0 8px">🪪 ID কার্ড — ${esc(s.name)}</h3><div id="idone" style="display:inline-block">${idCardH(s)}</div><p><button onclick="idPDF([${i}],'idcard_${esc(s.id)}.pdf')">📄 PDF ডাউনলোড</button> <button class="gr" onclick="$('idv').innerHTML=''">বন্ধ</button></p><small>ছবি/তথ্য বদলালে প্রোফাইল সংরক্ষণ করুন — কার্ড নিজে থেকে হালনাগাদ হবে।</small></div>`;v.scrollIntoView({behavior:'smooth'})}
+function idCardBackH(s){const pr=S.pr||'#0f7a35',pr2=S.pr2||pr,yr=new Date().getFullYear();
+ const row=(k,v)=>v?`<tr><td style="padding:2px 4px;color:#666;vertical-align:top;white-space:nowrap">${k}</td><td style="padding:2px 4px;word-break:break-word">: ${esc(v)}</td></tr>`:'';
+ const rules=['এই কার্ড প্রতিষ্ঠানের সম্পত্তি; প্রতিষ্ঠানে আসার সময় সঙ্গে রাখতে হবে।','কার্ড অন্য কারও কাছে হস্তান্তরযোগ্য নয়।','কার্ড হারালে বা নষ্ট হলে অবিলম্বে অফিসে জানাতে হবে।','কার্ড কুড়িয়ে পেলে নিচের ঠিকানায় ফেরত দিন।'];
+ return`<div class="idc" style="width:270px;height:430px;box-sizing:border-box;background:#fff;border:1px solid #bbb;border-radius:12px;overflow:hidden;font-family:'Noto Sans Bengali','SolaimanLipi',Arial,sans-serif;color:#222;position:relative;text-align:center">
+${S.logo?`<img src="${S.logo}" style="position:absolute;left:65px;top:190px;width:140px;height:140px;object-fit:contain;opacity:.06">`:''}
+<div style="background:linear-gradient(135deg,${pr},${pr2});color:#fff;padding:10px 8px;font-weight:700;font-size:13px">নিয়মাবলি ও জরুরি তথ্য</div>
+<ol style="margin:9px 12px 0 28px;padding:0;text-align:left;font-size:10.5px;line-height:1.55;color:#333">${rules.map(r=>`<li style="margin-bottom:2px">${r}</li>`).join('')}</ol>
+<div style="margin:8px 12px 0;border-top:1px dashed #bbb"></div>
+<table style="margin:6px 10px 0;font-size:10.5px;text-align:left;border-collapse:collapse;width:calc(100% - 20px)">${row('অভিভাবক',s.guardian||s.father)}${row('অভিভাবকের মোবাইল',s.guardianMobile||s.mobile)}${row('মাতা',s.mother)}${row('জন্ম তারিখ',s.dob)}${row('রক্তের গ্রুপ',s.blood)}${row('ঠিকানা',s.address)}</table>
+<div style="position:absolute;left:0;right:0;bottom:64px"><div style="width:110px;border-top:1px solid #444;margin:0 auto;font-size:9.5px;padding-top:2px;color:#444">প্রধান শিক্ষকের স্বাক্ষর</div></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:${pr};color:#fff;padding:6px 6px;font-size:9.5px;line-height:1.4"><b style="font-size:11px">${esc(S.name)}</b><br>${esc(S.addr||'')}${S.phone?` · ফোন: ${esc(S.phone)}`:''}${S.eiin?` · EIIN: ${esc(S.eiin)}`:''}<br>শিক্ষাবর্ষ ${yr}</div></div>`}
+function idShow(i){const s=MD('stu')[i];if(!s)return;let v=$('idv');if(!v){alert('শিক্ষার্থী পেজ থেকে খুলুন');return}v.innerHTML=`<div class="card" style="margin-top:10px"><h3 style="margin:0 0 8px">🪪 ID কার্ড — ${esc(s.name)}</h3><div id="idone" style="display:flex;flex-wrap:wrap;gap:12px">${idCardH(s)}${idCardBackH(s)}</div><p><button onclick="idPDF([${i}],'idcard_${esc(s.id)}.pdf')">📄 PDF ডাউনলোড</button> <button class="gr" onclick="$('idv').innerHTML=''">বন্ধ</button></p><small>সামনে ও পেছন — দুই পাশই PDF-এ যাবে। ছবি/তথ্য বদলালে প্রোফাইল সংরক্ষণ করুন, কার্ড নিজে থেকে হালনাগাদ হবে।</small></div>`;v.scrollIntoView({behavior:'smooth'})}
 function idClass(c){const a=MD('stu'),L=a.map((s,i)=>[s,i]).filter(x=>(!c||x[0].cls==c)&&x[0].st!='নিষ্ক্রিয়').sort((x,y)=>String(x[0].cls).localeCompare(String(y[0].cls))||(+x[0].roll||0)-(+y[0].roll||0)).map(x=>x[1]);if(!L.length){alert('কোনো সক্রিয় শিক্ষার্থী নেই');return}idPDF(L,(c?'idcards_'+c:'idcards_all')+'.pdf')}
 async function idPDF(idx,name){if(!window.html2canvas||!window.jspdf||typeof QRCode=='undefined'){alert('PDF/QR লাইব্রেরি লোড হয়নি — ইন্টারনেট দেখে রিফ্রেশ করুন');return}const a=MD('stu'),{jsPDF}=window.jspdf,one=idx.length==1;const pdf=one?new jsPDF({unit:'mm',format:[54,86]}):new jsPDF('p','mm','a4');setSt('ID কার্ড তৈরি হচ্ছে…');const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(host);
- try{for(let n=0;n<idx.length;n++){host.innerHTML=idCardH(a[idx[n]]);const el=host.firstChild;await Promise.all([...el.querySelectorAll('img')].map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r})));const cv=await html2canvas(el,{scale:3,backgroundColor:'#ffffff'}),im=cv.toDataURL('image/jpeg',.92);
-  if(one)pdf.addImage(im,'JPEG',0,0,54,86);else{const k=n%9;if(n&&k==0)pdf.addPage();const x=12+(k%3)*62,y=6+Math.floor(k/3)*95;pdf.addImage(im,'JPEG',x,y,54,86);pdf.setDrawColor(150);pdf.rect(x-.5,y-.5,55,87)}}
-  dlb(name,pdf.output('blob'));setSt('✔ ID কার্ড PDF তৈরি')}catch(e){alert('PDF তৈরি হয়নি: '+(e.message||e));setSt('⚠ ব্যর্থ')}host.remove()}
+ const snap=async h=>{host.innerHTML=h;const el=host.firstChild;await Promise.all([...el.querySelectorAll('img')].map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r})));const cv=await html2canvas(el,{scale:3,backgroundColor:'#ffffff'});return cv.toDataURL('image/jpeg',.92)};
+ const bk=[],flush=()=>{if(!bk.length)return;pdf.addPage();bk.forEach(o=>{pdf.addImage(o.im,'JPEG',o.x,o.y,54,86);pdf.setDrawColor(150);pdf.rect(o.x-.5,o.y-.5,55,87)});bk.length=0};
+ try{for(let n=0;n<idx.length;n++){const st=a[idx[n]],f=await snap(idCardH(st)),bb=await snap(idCardBackH(st));
+  if(one){pdf.addImage(f,'JPEG',0,0,54,86);pdf.addPage([54,86]);pdf.addImage(bb,'JPEG',0,0,54,86)}
+  else{const k=n%9;if(n&&k==0){flush();pdf.addPage()}const x=12+(k%3)*62,y=6+Math.floor(k/3)*95;pdf.addImage(f,'JPEG',x,y,54,86);pdf.setDrawColor(150);pdf.rect(x-.5,y-.5,55,87);bk.push({im:bb,x:12+(2-k%3)*62,y})}}
+  flush();dlb(name,pdf.output('blob'));setSt('✔ ID কার্ড PDF তৈরি (সামনে + পেছন)')}catch(e){alert('PDF তৈরি হয়নি: '+(e.message||e));setSt('⚠ ব্যর্থ')}host.remove()}
 
 /* ===== QR স্ক্যান → হাজিরা ===== */
 let scStream=null,scTimer=null,scBusy=0,scLast='',scLastT=0;
@@ -527,18 +541,27 @@ route();
 </script>
 <script>
 (function(){
- var main=document.getElementById('app-main');
+ var main=document.getElementById('app-main'),CK='initCache:'+location.pathname;
  function start(init){
   window.publicInit_=function(){return init};
   var s=document.createElement('script');s.text=main.textContent;document.body.appendChild(s);
  }
- if(!window.WEBAPP_URL){
-  document.body.insertAdjacentHTML('afterbegin','<div style="background:#fff3cd;color:#664d03;padding:12px;font:14px sans-serif;text-align:center">⚠ সেটআপ বাকি: index.html-এ WEBAPP_URL বসানো হয়নি।</div>');
-  start({cfg:null,classes:[]});return;
+ function banner(html,css){document.body.insertAdjacentHTML('afterbegin','<div style="'+css+';padding:12px;font:14px sans-serif;text-align:center">'+html+'</div>')}
+ function getC(){try{return JSON.parse(localStorage.getItem(CK))}catch(e){return null}}
+ function setC(v){try{localStorage.setItem(CK,JSON.stringify(v))}catch(e){try{localStorage.removeItem(CK)}catch(x){}}}
+ if(!window.WEBAPP_URL){banner('⚠ সেটআপ বাকি: index.html-এ WEBAPP_URL বসানো হয়নি।','background:#fff3cd;color:#664d03');start({cfg:null,classes:[]});return}
+ var cached=getC();
+ if(cached&&cached.cfg!==undefined){            /* আগে দেখা থাকলে সাথে সাথে খুলবে, পেছনে নতুন তথ্য আনবে */
+  start(cached);
+  window.__call('publicInit',[]).then(function(f){
+   if(JSON.stringify(f)!==JSON.stringify(cached)){setC(f);
+    banner('🔄 নতুন তথ্য এসেছে — <a href="javascript:location.reload()" style="color:#0a58ca;font-weight:700">আপডেট করুন</a>','background:#d1e7dd;color:#0a3622;position:fixed;top:0;left:0;right:0;z-index:99999;padding:8px')}
+  }).catch(function(){});
+  return;
  }
- var t=new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},20000)});
- Promise.race([window.__call('publicInit',[]),t]).then(start,function(e){
-  document.body.insertAdjacentHTML('afterbegin','<div style="background:#f8d7da;color:#58151c;padding:12px;font:14px sans-serif;text-align:center">সার্ভারের সাথে যুক্ত হওয়া যাচ্ছে না। কিছুক্ষণ পর রিফ্রেশ করুন।</div>');
+ var t=new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},25000)});
+ Promise.race([window.__call('publicInit',[]),t]).then(function(f){setC(f);start(f)},function(e){
+  banner('সার্ভারের সাথে যুক্ত হওয়া যাচ্ছে না। কিছুক্ষণ পর রিফ্রেশ করুন।','background:#f8d7da;color:#58151c');
   start({cfg:null,classes:[]});
  });
 })();
