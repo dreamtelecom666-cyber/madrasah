@@ -5,7 +5,7 @@ window.addEventListener('error',function(e){try{var h=document.getElementById('v
 </script>
 <script>
 /* ===== সেটআপ: Apps Script Web App URL এখানে বসান (https://script.google.com/macros/s/.../exec) ===== */
-window.WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwRXZarvzqXtmDMHBoqtLCISUPKxcOtbVcGeoqTbz3gnS5QRDnu_pwKP1c7s99rSaXJlw/exec';
+window.WEBAPP_URL = '';
 /* ================================================================================================ */
 (function(){
  function call(fn,args){
@@ -234,7 +234,8 @@ ${S.adm.deadline?`<div id="admission-countdown" class="card" style="margin:12px 
  if(S.adm.deadline){const tickAdmission=()=>{const el=$('admission-clock');if(!el)return;const left=new Date(S.adm.deadline).getTime()-Date.now();if(left<=0){el.textContent='⛔ আবেদনের সময়সীমা শেষ';return}const d=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000),sec=Math.floor(left%60000/1000);el.textContent=(d?d+' দিন ':'')+h+' ঘণ্টা '+m+' মিনিট '+sec+' সেকেন্ড বাকি'};clearInterval(window.admissionTimer);tickAdmission();window.admissionTimer=setInterval(tickAdmission,1000)}else{clearInterval(window.admissionTimer)}$('ucss').textContent=S.code.css;$('cx').innerHTML=S.code.html;
  if(S.code.js){try{new Function(S.code.js)()}catch(e){console.error(e)}}
  clearInterval(tm);let k=0;const s=document.querySelectorAll('.sl');tm=setInterval(()=>{if(s.length<2)return;s[k].classList.remove('on');k=(k+1)%s.length;s[k].classList.add('on')},3500);runRC()}
-function tl(){const k=$('ts').value;$('te').value=tp(k);$('th').textContent='ব্যবহারযোগ্য: '+HINT[k]}
+function tl(){const k=$('ts').value;$('te').value=tp(k);$('th').textContent='ব্যবহারযোগ্য: '+HINT[k];idLive()}
+function idLive(){const p=$('idp');if(!p)return;const k=$('ts').value;if(!/^id(front|back)$/.test(k)){p.innerHTML='';return}const st=(MD('stu')[0])||{id:'2026-0001',name:'Sample Student',nameBn:'নমুনা শিক্ষার্থী',cls:'Six',roll:'1',father:'পিতার নাম',mother:'মাতার নাম',guardian:'অভিভাবকের নাম',guardianMobile:'01700-000000',mobile:'01800-000000',blood:'O+',dob:'2013-01-01',address:'গ্রাম, ডাকঘর, উপজেলা, জেলা'};try{p.innerHTML='<small style="color:var(--mu)">লাইভ প্রিভিউ (সংরক্ষণের আগেও দেখা যায়):</small><div style="margin-top:4px">'+idRender(k,st,$('te').value)+'</div>'}catch(e){p.textContent='প্রিভিউ করা যায়নি: '+e.message}}
 function tsv(){const k=$('ts').value;S.tpl=S.tpl||{};S.tpl[k]=$('te').value;save();alert('সংরক্ষিত — সাইট দেখুন')}
 function tdef(){const k=$('ts').value;if(S.tpl)delete S.tpl[k];save();tl()}
 function resH(){const a=S.results;if(!a.length)return'<p>ফলাফল শীঘ্রই প্রকাশিত হবে।</p>';
@@ -285,7 +286,7 @@ ${A('adm.warn','সতর্কবার্তা',2)}${A('adm.list','জমা 
  code:()=>`<h2>কোড বক্স</h2><p style="color:var(--mu)">এখানে HTML, CSS ও JavaScript লিখলে মূল পেজের নিচে (ডাউনলোড ফর্মের পরে) প্রয়োগ হবে। শুধু নিজের বিশ্বস্ত কোড দিন।</p>${A('code.html','HTML',6)}${A('code.css','CSS',4)}${A('code.js','JavaScript',4)}<p><button onclick="location.hash='home'">প্রয়োগ ও দেখুন</button></p>`,
  scan:()=>scanBox(),
  mg:()=>`<h2>ম্যানেজমেন্ট</h2><p>শিক্ষার্থী, শিক্ষক, উপস্থিতি, ফি/বেতন, ফলাফল, আয়-ব্যয় ও ড্যাশবোর্ড আলাদা পেজে আছে।</p><button onclick="location.hash='manage'">ম্যানেজমেন্ট পেজ খুলুন</button>`,
- tpl:()=>`<h2>সেকশন কোড এডিটর</h2><p style="color:var(--mu)">সাইটের প্রতিটি অংশের HTML কোড বদলে উন্নত করুন বা নতুন কিছু যোগ করুন। <code>{{নাম}}</code> = লেখা, <code>{{{নাম}}}</code> = HTML, <code>{{#each তালিকা}}…{{/each}}</code> = প্রতিটি আইটেমের জন্য বারবার।</p><select id="ts" onchange="tl()">${Object.keys(TPL).map(k=>`<option value="${k}">${LBL[k]||k}</option>`).join('')}</select><textarea id="te" rows="12" style="font-family:monospace;margin-top:6px"></textarea><div id="th" style="font-size:.8rem;color:var(--mu)"></div><p><button onclick="tsv()">সংরক্ষণ</button> <button class="gr" onclick="tdef()">ডিফল্ট ফিরিয়ে আনুন</button> <button class="gr" onclick="location.hash='home'">সাইট দেখুন</button></p>`};
+ tpl:()=>`<h2>সেকশন কোড এডিটর</h2><p style="color:var(--mu)">সাইটের প্রতিটি অংশের HTML কোড বদলে উন্নত করুন বা নতুন কিছু যোগ করুন। <code>{{নাম}}</code> = লেখা, <code>{{{নাম}}}</code> = HTML, <code>{{#each তালিকা}}…{{/each}}</code> = প্রতিটি আইটেমের জন্য বারবার।</p><select id="ts" onchange="tl()">${Object.keys(TPL).map(k=>`<option value="${k}">${LBL[k]||k}</option>`).join('')}</select><textarea id="te" rows="12" oninput="idLive()" style="font-family:monospace;margin-top:6px"></textarea><div id="th" style="font-size:.8rem;color:var(--mu)"></div><div id="idp" style="margin-top:8px"></div><p><button onclick="tsv()">সংরক্ষণ</button> <button class="gr" onclick="tdef()">ডিফল্ট ফিরিয়ে আনুন</button> <button class="gr" onclick="location.hash='home'">সাইট দেখুন</button></p>`};
  $('ad').innerHTML=H[t]();if(t=='tpl')tl()}
 async function setLogo(el){if(el.files[0]){S.logo=await rdi(el.files[0],300,'image/png');save();tab('look')}}
 async function addG(el){for(const f of el.files)S.gallery.push({src:await rdi(f,900),cap:''});save();tab('gal')}
@@ -461,25 +462,53 @@ function impStu(){const f=$('sx').files[0];if(!f){alert('Excel ফাইল দ�
 /* ===== ID কার্ড ===== */
 function qrURL(t){try{const d=document.createElement('div');new QRCode(d,{text:t,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});return d.querySelector('canvas').toDataURL('image/png')}catch(e){return''}}
 const qrText=s=>'SID:'+s.id;
-function idCardH(s){const pr=S.pr||'#0f7a35',pr2=S.pr2||pr,yr=new Date().getFullYear(),q=qrURL(qrText(s)),nm=s.nameBn||s.name;
- return`<div class="idc" style="width:270px;height:430px;box-sizing:border-box;background:#fff;border:1px solid #bbb;border-radius:12px;overflow:hidden;font-family:'Noto Sans Bengali','SolaimanLipi',Arial,sans-serif;color:#222;position:relative;text-align:center">
-<div style="background:linear-gradient(135deg,${pr},${pr2});color:#fff;padding:10px 8px 34px;display:flex;align-items:center;gap:8px;justify-content:center">${S.logo?`<img src="${S.logo}" style="height:38px;width:38px;object-fit:contain;background:#fff;border-radius:50%;padding:2px">`:''}<div style="text-align:left;line-height:1.2"><div style="font-weight:700;font-size:13px">${esc(S.name)}</div><div style="font-size:9px;opacity:.9">${esc(S.addr||'')}</div></div></div>
-<div style="margin:-26px auto 0;width:92px;height:110px;border:3px solid #fff;border-radius:8px;overflow:hidden;background:#e8e8e8;box-shadow:0 1px 4px #0004">${s.photo?`<img src="${esc(s.photo)}" style="width:100%;height:100%;object-fit:cover">`:`<div style="padding-top:38px;font-size:11px;color:#777">ছবি নেই</div>`}</div>
-<div style="font-weight:700;font-size:16px;margin:6px 6px 0;color:${pr}">${esc(nm)}</div>${s.nameBn&&s.name?`<div style="font-size:10px;color:#666">${esc(s.name)}</div>`:''}
-<table style="margin:6px auto 0;font-size:10.5px;text-align:left;border-collapse:collapse"><tr><td style="padding:0 6px;color:#666">শ্রেণি</td><td style="padding:0 4px"><b>: ${esc(s.cls)}</b></td></tr><tr><td style="padding:0 6px;color:#666">রোল</td><td style="padding:0 4px"><b>: ${esc(s.roll)}</b></td></tr><tr><td style="padding:0 6px;color:#666">আইডি</td><td style="padding:0 4px"><b>: ${esc(s.id)}</b></td></tr>${s.father?`<tr><td style="padding:0 6px;color:#666">পিতা</td><td style="padding:0 4px">: ${esc(s.father)}</td></tr>`:''}${s.mobile?`<tr><td style="padding:0 6px;color:#666">মোবাইল</td><td style="padding:0 4px">: ${esc(s.mobile)}</td></tr>`:''}${s.blood?`<tr><td style="padding:0 6px;color:#666">রক্ত</td><td style="padding:0 4px">: ${esc(s.blood)}</td></tr>`:''}</table>
-<div style="position:absolute;left:0;right:0;bottom:22px">${q?`<img src="${q}" style="width:70px;height:70px">`:''}</div>
-<div style="position:absolute;left:0;right:0;bottom:0;background:${pr};color:#fff;font-size:10px;padding:4px">শিক্ষাবর্ষ ${yr} · QR স্ক্যান করে হাজিরা</div></div>`}
-function idCardBackH(s){const pr=S.pr||'#0f7a35',pr2=S.pr2||pr,yr=new Date().getFullYear();
- const row=(k,v)=>v?`<tr><td style="padding:2px 4px;color:#666;vertical-align:top;white-space:nowrap">${k}</td><td style="padding:2px 4px;word-break:break-word">: ${esc(v)}</td></tr>`:'';
- const rules=['এই কার্ড প্রতিষ্ঠানের সম্পত্তি; প্রতিষ্ঠানে আসার সময় সঙ্গে রাখতে হবে।','কার্ড অন্য কারও কাছে হস্তান্তরযোগ্য নয়।','কার্ড হারালে বা নষ্ট হলে অবিলম্বে অফিসে জানাতে হবে।','কার্ড কুড়িয়ে পেলে নিচের ঠিকানায় ফেরত দিন।'];
- return`<div class="idc" style="width:270px;height:430px;box-sizing:border-box;background:#fff;border:1px solid #bbb;border-radius:12px;overflow:hidden;font-family:'Noto Sans Bengali','SolaimanLipi',Arial,sans-serif;color:#222;position:relative;text-align:center">
-${S.logo?`<img src="${S.logo}" style="position:absolute;left:65px;top:190px;width:140px;height:140px;object-fit:contain;opacity:.06">`:''}
-<div style="background:linear-gradient(135deg,${pr},${pr2});color:#fff;padding:10px 8px;font-weight:700;font-size:13px">নিয়মাবলি ও জরুরি তথ্য</div>
-<ol style="margin:9px 12px 0 28px;padding:0;text-align:left;font-size:10.5px;line-height:1.55;color:#333">${rules.map(r=>`<li style="margin-bottom:2px">${r}</li>`).join('')}</ol>
-<div style="margin:8px 12px 0;border-top:1px dashed #bbb"></div>
-<table style="margin:6px 10px 0;font-size:10.5px;text-align:left;border-collapse:collapse;width:calc(100% - 20px)">${row('অভিভাবক',s.guardian||s.father)}${row('অভিভাবকের মোবাইল',s.guardianMobile||s.mobile)}${row('মাতা',s.mother)}${row('জন্ম তারিখ',s.dob)}${row('রক্তের গ্রুপ',s.blood)}${row('ঠিকানা',s.address)}</table>
-<div style="position:absolute;left:0;right:0;bottom:64px"><div style="width:110px;border-top:1px solid #444;margin:0 auto;font-size:9.5px;padding-top:2px;color:#444">প্রধান শিক্ষকের স্বাক্ষর</div></div>
-<div style="position:absolute;left:0;right:0;bottom:0;background:${pr};color:#fff;padding:6px 6px;font-size:9.5px;line-height:1.4"><b style="font-size:11px">${esc(S.name)}</b><br>${esc(S.addr||'')}${S.phone?` · ফোন: ${esc(S.phone)}`:''}${S.eiin?` · EIIN: ${esc(S.eiin)}`:''}<br>শিক্ষাবর্ষ ${yr}</div></div>`}
+/* ===== ID কার্ড: কোড-টেমপ্লেট দিয়ে নিয়ন্ত্রিত (অ্যাডমিন → টেমপ্লেট → "ID কার্ড") ===== */
+const safeU=u=>{u=String(u||'');return /^(data:image\/|https?:\/\/)/i.test(u)?u.replace(/"/g,'%22').replace(/</g,'%3C'):''};
+function idData(s){const pr=S.pr||'#0f7a35',pr2=S.pr2||pr,nm=s.nameBn||s.name,sub=s.nameBn&&s.name?s.name:'';
+ return{...s,school:S.name||'',addr:S.addr||'',phone:S.phone||'',eiin:S.eiin||'',pr,pr2,year:new Date().getFullYear(),
+  nameShow:nm,nameSub:sub,photo:safeU(s.photo),nophoto:safeU(s.photo)?'':'1',logo:safeU(S.logo),qr:qrURL(qrText(s)),
+  guardianShow:s.guardian||s.father||'',gmobShow:s.guardianMobile||s.mobile||'',sid:s.id}}
+function idRender(k,s,tplText){const d=idData(s);let t=tplText!=null?tplText:tp(k);if(!String(t||'').trim())t=TPL[k];
+ t=t.replace(/\{\{#if (\w+)\}\}([\s\S]*?)\{\{\/if\}\}/g,(m,key,body)=>d[key]?body:'');
+ return`<div class="idw" style="width:270px;height:430px;overflow:hidden;position:relative;flex:none">${tt(t,d)}</div>`}
+function idCardH(s){return idRender('idfront',s)}
+function idCardBackH(s){return idRender('idback',s)}
+const IDF=`<div class="idc" style="width:100%;height:100%;box-sizing:border-box;background:#fff;border:1px solid #bbb;border-radius:12px;overflow:hidden;font-family:'Noto Sans Bengali','SolaimanLipi',Arial,sans-serif;color:#222;display:flex;flex-direction:column;text-align:center">
+<div style="flex:none;background:linear-gradient(135deg,{{pr}},{{pr2}});color:#fff;padding:10px 8px 34px;display:flex;align-items:center;gap:8px;justify-content:center">{{#if logo}}<img src="{{{logo}}}" style="height:38px;width:38px;object-fit:contain;background:#fff;border-radius:50%;padding:2px">{{/if}}<div style="text-align:left;line-height:1.2"><div style="font-weight:700;font-size:13px">{{school}}</div><div style="font-size:9px;opacity:.9">{{addr}}</div></div></div>
+<div style="flex:none;margin:-26px auto 0;width:92px;height:110px;border:3px solid #fff;border-radius:8px;overflow:hidden;background:#e8e8e8;box-shadow:0 1px 4px #0004">{{#if photo}}<img src="{{{photo}}}" style="width:100%;height:100%;object-fit:cover">{{/if}}{{#if nophoto}}<div style="padding-top:38px;font-size:11px;color:#777">ছবি নেই</div>{{/if}}</div>
+<div style="flex:none;font-weight:700;font-size:16px;margin:6px 6px 0;color:{{pr}};line-height:1.25">{{nameShow}}</div>
+{{#if nameSub}}<div style="flex:none;font-size:10px;color:#666">{{nameSub}}</div>{{/if}}
+<div style="flex:1;min-height:0;overflow:hidden"><table style="margin:5px auto 0;font-size:10.5px;text-align:left;border-collapse:collapse;line-height:1.35">
+<tr><td style="padding:0 6px;color:#666">শ্রেণি</td><td style="padding:0 4px"><b>: {{cls}}</b></td></tr>
+<tr><td style="padding:0 6px;color:#666">রোল</td><td style="padding:0 4px"><b>: {{roll}}</b></td></tr>
+<tr><td style="padding:0 6px;color:#666">আইডি</td><td style="padding:0 4px"><b>: {{id}}</b></td></tr>
+{{#if father}}<tr><td style="padding:0 6px;color:#666">পিতা</td><td style="padding:0 4px">: {{father}}</td></tr>{{/if}}
+{{#if mobile}}<tr><td style="padding:0 6px;color:#666">মোবাইল</td><td style="padding:0 4px">: {{mobile}}</td></tr>{{/if}}
+{{#if blood}}<tr><td style="padding:0 6px;color:#666">রক্ত</td><td style="padding:0 4px">: {{blood}}</td></tr>{{/if}}
+</table></div>
+<div style="flex:none;padding:2px 0 5px;line-height:0"><img src="{{{qr}}}" style="width:70px;height:70px"></div>
+<div style="flex:none;background:{{pr}};color:#fff;font-size:10px;padding:5px 4px">শিক্ষাবর্ষ {{year}} · QR স্ক্যান করে হাজিরা</div>
+</div>`;
+const IDB=`<div class="idc" style="width:100%;height:100%;box-sizing:border-box;background:#fff;border:1px solid #bbb;border-radius:12px;overflow:hidden;font-family:'Noto Sans Bengali','SolaimanLipi',Arial,sans-serif;color:#222;display:flex;flex-direction:column;text-align:center;position:relative">
+{{#if logo}}<img src="{{{logo}}}" style="position:absolute;left:65px;top:190px;width:140px;height:140px;object-fit:contain;opacity:.06">{{/if}}
+<div style="flex:none;background:linear-gradient(135deg,{{pr}},{{pr2}});color:#fff;padding:10px 8px;font-weight:700;font-size:13px">নিয়মাবলি ও জরুরি তথ্য</div>
+<ol style="flex:none;margin:9px 12px 0 28px;padding:0;text-align:left;font-size:10.5px;line-height:1.55;color:#333"><li>এই কার্ড প্রতিষ্ঠানের সম্পত্তি; প্রতিষ্ঠানে আসার সময় সঙ্গে রাখতে হবে।</li><li>কার্ড অন্য কারও কাছে হস্তান্তরযোগ্য নয়।</li><li>কার্ড হারালে বা নষ্ট হলে অবিলম্বে অফিসে জানাতে হবে।</li><li>কার্ড কুড়িয়ে পেলে নিচের ঠিকানায় ফেরত দিন।</li></ol>
+<div style="flex:none;margin:8px 12px 0;border-top:1px dashed #bbb"></div>
+<div style="flex:1;min-height:0;overflow:hidden"><table style="margin:5px 10px 0;font-size:10.5px;text-align:left;border-collapse:collapse;width:calc(100% - 20px);line-height:1.4">
+{{#if guardianShow}}<tr><td style="padding:2px 4px;color:#666;vertical-align:top;white-space:nowrap">অভিভাবক</td><td style="padding:2px 4px">: {{guardianShow}}</td></tr>{{/if}}
+{{#if gmobShow}}<tr><td style="padding:2px 4px;color:#666;vertical-align:top;white-space:nowrap">অভিভাবকের মোবাইল</td><td style="padding:2px 4px">: {{gmobShow}}</td></tr>{{/if}}
+{{#if mother}}<tr><td style="padding:2px 4px;color:#666;vertical-align:top">মাতা</td><td style="padding:2px 4px">: {{mother}}</td></tr>{{/if}}
+{{#if dob}}<tr><td style="padding:2px 4px;color:#666;vertical-align:top;white-space:nowrap">জন্ম তারিখ</td><td style="padding:2px 4px">: {{dob}}</td></tr>{{/if}}
+{{#if blood}}<tr><td style="padding:2px 4px;color:#666;vertical-align:top;white-space:nowrap">রক্তের গ্রুপ</td><td style="padding:2px 4px">: {{blood}}</td></tr>{{/if}}
+{{#if address}}<tr><td style="padding:2px 4px;color:#666;vertical-align:top">ঠিকানা</td><td style="padding:2px 4px;word-break:break-word">: {{address}}</td></tr>{{/if}}
+</table></div>
+<div style="flex:none;padding:4px 0 6px"><div style="width:110px;border-top:1px solid #444;margin:0 auto;font-size:9.5px;padding-top:2px;color:#444">প্রধান শিক্ষকের স্বাক্ষর</div></div>
+<div style="flex:none;background:{{pr}};color:#fff;padding:6px 6px;font-size:9.5px;line-height:1.4"><b style="font-size:11px">{{school}}</b><br>{{addr}}{{#if phone}} · ফোন: {{phone}}{{/if}}{{#if eiin}} · EIIN: {{eiin}}{{/if}}<br>শিক্ষাবর্ষ {{year}}</div>
+</div>`;
+TPL.idfront=IDF;TPL.idback=IDB;
+LBL.idfront='🪪 ID কার্ড — সামনের দিক';LBL.idback='🪪 ID কার্ড — পেছনের দিক';
+HINT.idfront='{{school}} {{addr}} {{phone}} {{eiin}} {{nameShow}} {{nameSub}} {{name}} {{nameBn}} {{cls}} {{roll}} {{id}} {{father}} {{mother}} {{mobile}} {{blood}} {{dob}} {{address}} {{year}} {{pr}} {{pr2}} | ছবি/লোগো/QR: {{{photo}}} {{{logo}}} {{{qr}}} | শর্ত: {{#if blood}}…{{/if}} ({{#if photo}}, {{#if nophoto}}, {{#if logo}}) | কার্ডের মাপ ২৭০×৪৩০px (ফিক্সড) — আকার বদলাবেন না';
+HINT.idback='{{guardianShow}} {{gmobShow}} {{guardian}} {{guardianMobile}} {{mother}} {{father}} {{dob}} {{blood}} {{address}} {{school}} {{addr}} {{phone}} {{eiin}} {{year}} {{pr}} {{pr2}} {{{logo}}} {{{qr}}} | শর্ত: {{#if কী}}…{{/if}} | কার্ডের মাপ ২৭০×৪৩০px (ফিক্সড)';
 function idShow(i){const s=MD('stu')[i];if(!s)return;let v=$('idv');if(!v){alert('শিক্ষার্থী পেজ থেকে খুলুন');return}v.innerHTML=`<div class="card" style="margin-top:10px"><h3 style="margin:0 0 8px">🪪 ID কার্ড — ${esc(s.name)}</h3><div id="idone" style="display:flex;flex-wrap:wrap;gap:12px">${idCardH(s)}${idCardBackH(s)}</div><p><button onclick="idPDF([${i}],'idcard_${esc(s.id)}.pdf')">📄 PDF ডাউনলোড</button> <button class="gr" onclick="$('idv').innerHTML=''">বন্ধ</button></p><small>সামনে ও পেছন — দুই পাশই PDF-এ যাবে। ছবি/তথ্য বদলালে প্রোফাইল সংরক্ষণ করুন, কার্ড নিজে থেকে হালনাগাদ হবে।</small></div>`;v.scrollIntoView({behavior:'smooth'})}
 function idClass(c){const a=MD('stu'),L=a.map((s,i)=>[s,i]).filter(x=>(!c||x[0].cls==c)&&x[0].st!='নিষ্ক্রিয়').sort((x,y)=>String(x[0].cls).localeCompare(String(y[0].cls))||(+x[0].roll||0)-(+y[0].roll||0)).map(x=>x[1]);if(!L.length){alert('কোনো সক্রিয় শিক্ষার্থী নেই');return}idPDF(L,(c?'idcards_'+c:'idcards_all')+'.pdf')}
 async function idPDF(idx,name){if(!window.html2canvas||!window.jspdf||typeof QRCode=='undefined'){alert('PDF/QR লাইব্রেরি লোড হয়নি — ইন্টারনেট দেখে রিফ্রেশ করুন');return}const a=MD('stu'),{jsPDF}=window.jspdf,one=idx.length==1;const pdf=one?new jsPDF({unit:'mm',format:[54,86]}):new jsPDF('p','mm','a4');setSt('ID কার্ড তৈরি হচ্ছে…');const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(host);
