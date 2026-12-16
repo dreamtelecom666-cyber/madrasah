@@ -5,7 +5,7 @@ window.addEventListener('error',function(e){try{var h=document.getElementById('v
 </script>
 <script>
 /* ===== সেটআপ: Apps Script Web App URL এখানে বসান (https://script.google.com/macros/s/.../exec) ===== */
-window.WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxn6w4jAmyaHLveO9SvUygvsBpn9Izx2ceEjKH4gOpMhGA4N0CPFrKOWvhtAOFrWzux/exec';
+window.WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwRXZarvzqXtmDMHBoqtLCISUPKxcOtbVcGeoqTbz3gnS5QRDnu_pwKP1c7s99rSaXJlw/exec';
 /* ================================================================================================ */
 (function(){
  function call(fn,args){
@@ -132,35 +132,24 @@ label{font-size:.82rem;color:var(--mu);display:block}input[type=checkbox]{width:
 window.ResultModule = {
   classes: function () { return (typeof INIT !== 'undefined' && INIT.classes) || []; },
   html: function () {
-    var o = this.classes().map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+    var o = this.classes().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
     return document.getElementById('result-module').innerHTML.replace('<!--CLASSES-->', o);
   },
   card: function (o) {
-    var html = '<div style="overflow-x:auto">' + msH(o) +
-      '<p><button onclick="toPDF(this.parentNode.previousElementSibling, \'result_' + String(o.roll||'').replace(/[^a-z0-9_-]/gi,'') + '.pdf\')">📄 PDF ডাউনলোড</button></p></div>';
-    return html;
+    return '<div style="overflow-x:auto">' + msH(o) +
+      '<p><button onclick="toPDF(this.parentNode.previousElementSibling,\'result.pdf\')">📄 PDF ডাউনলোড</button></p></div>';
   },
   search: function (btn) {
-    var f = btn.closest('.rform'), out = f && f.querySelector('.rres');
-    if (!out) return;
-    var cls = f.querySelector('.r_c').value, name = f.querySelector('.r_n').value.trim(), roll = f.querySelector('.r_r').value.trim();
-    if (!roll || (!cls && !name)) { out.innerHTML = '<p>রোল নম্বর এবং শ্রেণি অথবা শিক্ষার্থীর নাম দিন।</p>'; return; }
-    if (typeof google === 'undefined' || !google.script || !google.script.run) { out.innerHTML = '<p style="color:#b3261e">ফলাফল সার্ভার সংযোগ পাওয়া যায়নি। Google Apps Script Web App-এর প্রকাশিত URL দিয়ে পেজটি খুলুন।</p>'; return; }
-    out.innerHTML = '<p>ফলাফল খোঁজা হচ্ছে…</p>';
+    var f = btn.closest('.rform'), out = f.querySelector('.rres'),
+        cls = f.querySelector('.r_c').value, name = f.querySelector('.r_n').value, roll = f.querySelector('.r_r').value;
+    if (!roll.trim() || (!cls && !name.trim())) { out.innerHTML = '<p>শিক্ষার্থীর নাম ও রোল নং দিন।</p>'; return; }
+    out.innerHTML = '<p>খোঁজা হচ্ছে…</p>';
     google.script.run
       .withSuccessHandler(function (list) {
-        if (!Array.isArray(list)) { out.innerHTML = '<p style="color:#b3261e">সার্ভার থেকে ফলাফলের সঠিক তালিকা আসেনি। Code.gs-এর searchResult ফাংশন ও Deploy পরীক্ষা করুন।</p>'; return; }
-        if (!list.length) { out.innerHTML = '<p>এই তথ্যে কোনো ফলাফল পাওয়া যায়নি। শ্রেণি, নাম ও রোল ঠিক আছে কিনা দেখুন।</p>'; return; }
-        out.innerHTML = list.map(function (o) { return ResultModule.card(o); }).join('');
-        if (typeof QRCode !== 'undefined') {
-          out.querySelectorAll('.result-paper .rp-qr').forEach(function (q, i) {
-            var o = list[i] || {};
-            try { q.innerHTML=''; new QRCode(q,{text:JSON.stringify({school:(typeof S!=='undefined'&&S.name)||'',exam:o.exam||'',name:o.name||'',class:o.cls||'',roll:o.roll||'',id:o.sid||'',total:o.total||0,gpa:o.gpa||0,grade:o.grade||''}),width:96,height:96,correctLevel:QRCode.CorrectLevel.M}); }
-            catch(e) { q.textContent='QR unavailable'; }
-          });
-        }
+        out.innerHTML = list.length ? list.map(ResultModule.card).join('')
+          : '<p>এই তথ্যে কোনো ফলাফল পাওয়া যায়নি। শ্রেণি, নাম ও রোল ঠিক আছে কিনা দেখুন।</p>';
       })
-      .withFailureHandler(function (e) { out.innerHTML = '<p style="color:#b3261e">ফলাফল লোড হয়নি: ' + esc((e && e.message) || e || 'অজানা সার্ভার ত্রুটি') + '</p>'; })
+      .withFailureHandler(function (e) { out.innerHTML = '<p>ত্রুটি: ' + esc(e.message) + '</p>'; })
       .searchResult(cls, name, roll);
   }
 };
@@ -213,43 +202,7 @@ const AP_=`<div class="paper" style="{{{pst}}}">{{{wmh}}}<div class="ph">{{{logo
 <table style="margin-top:10px"><tr><td colspan="5" style="text-align:center;background:#5ee3f0"><b>অফিস কর্তৃক পূরণীয়</b></td></tr><tr><td>শ্রেণি:</td><td>বিভাগ:</td><td>শাখা:</td><td>রোল:</td><td>ভর্তির তারিখ:</td></tr></table>
 <div class="ph" style="margin-top:8px"><div id="qr"></div><div style="text-align:right">ভর্তির অনুমতি দেয়া হল।<br><br>Headmaster (In-charge)<br>{{school}}</div></div>
 <div style="font-size:12px;margin-top:6px"><b>ফরমের সঙ্গে জমা দিতে হবে:</b>{{#each items}}<br>• {{x}}{{/each}}</div></div>`;
-const MSP=`<div class="result-paper">
-<style>
-.result-paper,.result-paper *{box-sizing:border-box}.result-paper{width:100%;max-width:794px;min-height:1123px;margin:14px auto;padding:18px 22px;background:#fff;color:#171717;border:7px double #b88925;font-family:'Hind Siliguri',Arial,sans-serif;position:relative}
-.result-paper .rp-head{display:grid;grid-template-columns:112px minmax(0,1fr) 142px;gap:12px;align-items:start;text-align:center;padding:8px 0 12px;border-bottom:0}
-.result-paper .rp-photo{width:100px;height:122px;object-fit:cover;border:1px solid #bbb;padding:2px;background:#fff;margin:8px auto 0}
-.result-paper .rp-head-center{min-width:0;text-align:center}.result-paper .rp-name-png{display:block;max-width:100%;max-height:48px;width:auto;height:auto;object-fit:contain;margin:0 auto 3px}
-.result-paper .rp-school{font-size:23px;line-height:1.2;font-weight:800;margin:0 0 3px;color:#111}.result-paper .rp-sub{font-size:16px;line-height:1.3;color:#222}.result-paper .rp-phone{font-size:13px;font-weight:700;margin-top:2px}
-.result-paper .rp-logo{display:block;width:105px;height:86px;object-fit:contain;margin:8px auto 0}.result-paper .rp-grade-scale{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}.result-paper .rp-grade-scale th,.result-paper .rp-grade-scale td{border:1px solid #888;padding:3px 4px;text-align:center}.result-paper .rp-grade-scale th{background:#edf1f2;font-weight:800}
-.result-paper .rp-title{display:block;width:max-content;max-width:100%;margin:8px auto 4px;padding:2px 12px;border-bottom:2px solid #777;font-size:20px;font-weight:500;letter-spacing:.3px}
-.result-paper .rp-info{display:grid;grid-template-columns:1.15fr .85fr;gap:3px 24px;padding:8px 0 12px;font-size:14px}.result-paper .rp-info .rp-field{display:grid;grid-template-columns:minmax(115px, .9fr) 10px minmax(0,1.4fr);gap:4px}.result-paper .rp-info .rp-field b{font-weight:700}
-.result-paper .rp-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.result-paper .rp-table th,.result-paper .rp-table td{border:1px solid #858585;padding:5px 4px;text-align:center;overflow-wrap:anywhere}.result-paper .rp-table th{background:#e8f4f4;font-weight:800;line-height:1.2}.result-paper .rp-table td:first-child{text-align:left}.result-paper .rp-table .rp-subhead th{background:#f2f7f7;font-size:10px}.result-paper .rp-total td{background:#f2f6df;color:#286c37;font-weight:800}
-.result-paper .rp-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.result-paper .rp-stat{border:1px solid #999;text-align:center;padding:5px 3px;min-height:55px}.result-paper .rp-stat small{display:block;font-size:11px;font-weight:700}.result-paper .rp-stat strong{display:block;font-size:15px;margin-top:3px}
-.result-paper .rp-bottom{display:grid;grid-template-columns:1fr 116px;gap:10px;align-items:center;margin-top:8px}.result-paper .rp-qr{width:108px;height:108px;margin:auto}.result-paper .rp-sign{display:flex;justify-content:space-between;gap:12px;margin-top:24px;font-size:11px}.result-paper .rp-sign span{border-top:1px solid #555;padding:4px 5px 0;text-align:center;min-width:85px}.result-paper .rp-thanks{text-align:center;margin-top:10px;border:1px solid #999;padding:6px;font-weight:800;font-size:18px}
-.result-paper + .result-paper{break-before:page;page-break-before:always}
-@media(max-width:600px){.result-paper{padding:9px!important;min-height:0}.result-paper .rp-head{grid-template-columns:66px minmax(0,1fr) 92px;gap:5px;padding:3px 0 8px}.result-paper .rp-photo{width:62px;height:78px}.result-paper .rp-school{font-size:15px}.result-paper .rp-sub{font-size:11px}.result-paper .rp-phone{font-size:10px}.result-paper .rp-name-png{max-height:34px}.result-paper .rp-logo{width:66px;height:55px}.result-paper .rp-grade-scale{font-size:8px}.result-paper .rp-grade-scale th,.result-paper .rp-grade-scale td{padding:2px 1px}.result-paper .rp-title{font-size:15px}.result-paper .rp-info{font-size:10px;gap:3px 8px}.result-paper .rp-info .rp-field{grid-template-columns:minmax(66px,.9fr) 7px minmax(0,1.2fr);gap:2px}.result-paper .rp-table{font-size:9px}.result-paper .rp-table th,.result-paper .rp-table td{padding:3px 1px}.result-paper .rp-table .rp-subhead th{font-size:8px}.result-paper .rp-summary{grid-template-columns:repeat(2,1fr)}.result-paper .rp-bottom{grid-template-columns:1fr 76px}.result-paper .rp-qr{width:72px;height:72px}.result-paper .rp-sign{gap:5px;font-size:9px}.result-paper .rp-sign span{min-width:0}.result-paper .rp-thanks{font-size:14px}}
-@page{size:A4 portrait;margin:6mm}
-@media print{html,body{width:198mm!important;margin:0!important;padding:0!important;background:#fff!important}.result-paper{width:198mm!important;max-width:198mm!important;min-height:285mm!important;margin:0!important;padding:5mm!important;border:5px double #b88925!important;break-inside:avoid;page-break-inside:avoid}.result-paper .rp-head{grid-template-columns:27mm minmax(0,1fr) 35mm;gap:3mm;padding:1mm 0 2mm}.result-paper .rp-photo{width:25mm;height:31mm}.result-paper .rp-name-png{max-height:12mm}.result-paper .rp-school{font-size:16pt}.result-paper .rp-sub{font-size:10pt}.result-paper .rp-phone{font-size:9pt}.result-paper .rp-logo{width:25mm;height:20mm;margin-top:1mm}.result-paper .rp-grade-scale{font-size:8pt;margin-top:1mm}.result-paper .rp-grade-scale th,.result-paper .rp-grade-scale td{padding:1mm}.result-paper .rp-title{font-size:14pt;margin:1mm auto 1mm}.result-paper .rp-info{font-size:9pt;padding:2mm 0 3mm;gap:1mm 4mm}.result-paper .rp-info .rp-field{grid-template-columns:minmax(25mm,.9fr) 3mm minmax(0,1.4fr)}.result-paper .rp-table{font-size:8pt}.result-paper .rp-table th,.result-paper .rp-table td{padding:1.25mm .8mm}.result-paper .rp-table .rp-subhead th{font-size:7pt}.result-paper .rp-summary{gap:1.5mm;margin:2mm 0}.result-paper .rp-stat{min-height:12mm;padding:1mm}.result-paper .rp-stat small{font-size:7.5pt}.result-paper .rp-stat strong{font-size:11pt}.result-paper .rp-bottom{grid-template-columns:1fr 29mm;gap:2mm;margin-top:2mm}.result-paper .rp-qr{width:27mm;height:27mm}.result-paper .rp-sign{margin-top:6mm;font-size:8pt}.result-paper .rp-sign span{min-width:22mm}.result-paper .rp-thanks{margin-top:2mm;font-size:13pt;padding:1.5mm}.result-paper + .result-paper{break-before:page;page-break-before:always}}
-</style>
-<div class="rp-head">
- <div><div class="rp-photo-wrap">{{{photo}}}</div></div>
- <div class="rp-head-center">{{{nameImg}}}<div class="rp-school">{{school}}</div><div class="rp-sub">{{addr}}</div><div class="rp-phone">{{phone}}</div>{{{logo}}}</div>
- <div><table class="rp-grade-scale"><thead><tr><th>Range</th><th>Grade</th><th>GPA</th></tr></thead><tbody><tr><td>80-100</td><td>A+</td><td>5</td></tr><tr><td>70-79</td><td>A</td><td>4</td></tr><tr><td>60-69</td><td>A-</td><td>3.5</td></tr><tr><td>50-59</td><td>B</td><td>3</td></tr><tr><td>40-49</td><td>C</td><td>2</td></tr><tr><td>33-39</td><td>D</td><td>1</td></tr><tr><td>00-32</td><td>F</td><td>0</td></tr></tbody></table></div>
-</div>
-<div class="rp-title">PROGRESS REPORT</div>
-<div class="rp-info">
- <div class="rp-field"><span>Student's Name</span><span>:</span><b>{{name}}</b></div><div class="rp-field"><span>Class</span><span>:</span><b>{{cls}}</b></div>
- <div class="rp-field"><span>Student's ID</span><span>:</span><b>{{sid}}</b></div><div class="rp-field"><span>Shift</span><span>:</span><b>{{shift}}</b></div>
- <div class="rp-field"><span>Examination</span><span>:</span><b>{{exam}}</b></div><div class="rp-field"><span>Group</span><span>:</span><b>{{group}}</b></div>
- <div class="rp-field"><span>Year</span><span>:</span><b>{{year}}</b></div><div class="rp-field"><span>Roll</span><span>:</span><b>{{roll}}</b></div>
- <div class="rp-field"><span>Father's Name</span><span>:</span><b>{{father}}</b></div><div class="rp-field"><span>Exam Held</span><span>:</span><b>{{examHeld}}</b></div>
-</div>
-<table class="rp-table"><colgroup><col style="width:25%"><col style="width:9%"><col style="width:13%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:11%"><col style="width:7%"><col style="width:10%"></colgroup>
-<thead><tr><th rowspan="2">Subject</th><th rowspan="2">Full<br>Mark</th><th rowspan="2">Highest<br>Mark</th><th colspan="3">Obtained Mark</th><th rowspan="2">Total<br>Mark</th><th rowspan="2">GP</th><th rowspan="2">Grade</th></tr><tr class="rp-subhead"><th>CA/CO</th><th>MCQ</th><th>Prac</th></tr></thead>
-<tbody>{{#each ss}}<tr><td>{{s}}</td><td>{{full}}</td><td>{{highest}}</td><td>{{ca}}</td><td>{{mcq}}</td><td>{{prac}}</td><td>{{got}}</td><td>{{gp}}</td><td>{{g}}</td></tr>{{/each}}<tr class="rp-total"><td>Total</td><td>{{full2}}</td><td></td><td colspan="3"></td><td>{{total}}</td><td>{{gpa}}</td><td>{{grade}}</td></tr></tbody></table>
-<div class="rp-summary"><div class="rp-stat"><small>Total Marks</small><strong>{{total}}</strong></div><div class="rp-stat"><small>GPA</small><strong>{{gpa}}</strong></div><div class="rp-stat"><small>Grade</small><strong>{{grade}}</strong></div><div class="rp-stat"><small>Status</small><strong>{{status}}</strong></div><div class="rp-stat"><small>Section Position</small><strong>{{rank}}</strong></div><div class="rp-stat"><small>Attendance</small><strong>{{attendance}}</strong></div></div>
-<div class="rp-bottom"><div class="rp-sign"><span>Guardian</span><span>Class Teacher</span><span>Head Teacher</span></div><div class="rp-qr" id="{{qrid}}"></div></div>
-<div class="rp-thanks">Excellent! Thanks</div></div>`;
+const MSP=`<div class="paper" style="min-width:0;margin:10px auto;max-width:640px;page-break-after:always"><div style="text-align:center">{{{logo}}}<h2>{{school}}</h2><div>{{addr}}</div><b>একাডেমিক ট্রান্সক্রিপ্ট – {{exam}}</b></div><p>নাম: <b>{{name}}</b> &nbsp; শ্রেণি: {{cls}} &nbsp; রোল: {{roll}}</p>{{{extra}}}<table><tr><td>বিষয়</td><td>পূর্ণমান</td><td>প্রাপ্ত</td><td>গ্রেড</td></tr>{{#each ss}}<tr><td>{{s}}</td><td>{{full}}</td><td>{{got}}</td><td>{{g}}</td></tr>{{/each}}</table><p>মোট {{total}}/{{full2}} · GPA <b>{{gpa}}</b> ({{grade}}) · মেধাক্রম: {{rank}}</p><div class="sig"><span>অভিভাবক</span><span>প্রধান শিক্ষক</span></div></div>`;
 const LBL={header:'হেডার (লোগো/নাম)',nav:'মেনু বার',marq:'চলমান বিজ্ঞপ্তি',slider:'স্লাইডার',notice:'নোটিশ বোর্ড',about:'প্রতিষ্ঠান পরিচিতি',people:'প্রশাসন',result:'পরীক্ষার ফলাফল',gallery:'গ্যালারি',dls:'ডাউনলোড ফর্ম',footer:'ফুটার',admform:'ভর্তি ফর্ম পেজ (ইনপুট অংশ)',admpaper:'ভর্তি ফর্ম আউটপুট (প্রিন্ট)',marksheet:'মার্কশীট',receipt:'প্রাপ্তি রশিদ'};
 const RCP=`<div class="paper" style="min-width:0;max-width:520px;margin:10px auto"><div class="brand-head">{{{logo}}}<b>প্রাপ্তি রশিদ</b></div><p>রশিদ নং: <b>{{rno}}</b> &nbsp; তারিখ: {{date}}</p><table><tr><td>শিক্ষার্থীর নাম</td><td>{{name}}</td></tr><tr><td>আইডি</td><td>{{sid}}</td></tr><tr><td>শ্রেণি / রোল</td><td>{{cls}} / {{roll}}</td></tr><tr><td>খাত</td><td>{{head}} {{month}}</td></tr><tr><td><b>মোট জমা</b></td><td><b>{{amt}} টাকা</b></td></tr></table><div class="sig"><span>অভিভাবক</span><span>আদায়কারী</span></div></div>`;
 const TPL={
@@ -447,21 +400,10 @@ function rowsToRaw(rows,dc){
  if(!students.length)throw new Error('কোনো শিক্ষার্থীর সারি পাওয়া যায়নি');
  return{subjects:subs.map(x=>x[0]),students}}
 function pX(buf,dc){if(typeof XLSX=='undefined')throw new Error('Excel লাইব্রেরি লোড হয়নি — ইন্টারনেট সংযোগ দেখে পেজ রিফ্রেশ করুন');const wb=XLSX.read(buf,{type:'array'});return rowsToRaw(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),dc)}
-function msH(o){
- const all=MD('stu');
- const st=(o.sid&&all.find(x=>String(x.id)===String(o.sid)))||all.find(x=>String(x.cls).trim().toLowerCase()===String(o.cls||'').trim().toLowerCase()&&String(x.roll).trim()===String(o.roll||'').trim()&&String(x.name).trim().toLowerCase()===String(o.name||'').trim().toLowerCase())||null;
- let subjects=o.ss;if(typeof subjects==='string'){try{subjects=JSON.parse(subjects)}catch(e){subjects=[]}}if(!Array.isArray(subjects))subjects=[];
- const sameClass=RD().filter(x=>String(x.exam||'')===String(o.exam||'')&&String(x.cls||'').trim().toLowerCase()===String(o.cls||'').trim().toLowerCase());
- const highestFor=i=>{const vals=sameClass.map(x=>{let a=x.ss;if(typeof a==='string'){try{a=JSON.parse(a)}catch(e){a=[]}}return Array.isArray(a)&&a[i]?Number(a[i].got||0):0});return vals.length?Math.max(...vals):Number(subjects[i]&&subjects[i].got||0)};
- const enriched=subjects.map((x,i)=>({s:x.s||'',full:x.full??'',highest:x.highest??highestFor(i),ca:x.ca??x.co??x.CA??x.CO??'',mcq:x.mcq??x.MCQ??'',prac:x.prac??x.practical??x.Prac??'',got:x.got??'',gp:x.gp??(x.g==='A+'?5:x.g==='A'?4:x.g==='A-'?3.5:x.g==='B'?3:x.g==='C'?2:x.g==='D'?1:x.g==='F'?0:''),g:x.g||''}));
- const photo=st&&st.photo?`<img class="rp-photo" src="${esc(st.photo)}" alt="Student">`:`<div class="rp-photo" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:#777">Photo</div>`;
- const qrid='resultqr_'+String(o.roll||'0').replace(/[^a-z0-9_-]/gi,'')+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
- const exam=String(o.exam||'');const ym=exam.match(/20\d{2}/);
- return tt(tp('marksheet'),{extra:'',photo:photo,logo:S.logo?`<img class="rp-logo" src="${esc(S.logo)}" alt="Logo">`:'',nameImg:S.nameImg?`<img class="rp-name-png" src="${esc(S.nameImg)}" alt="প্রতিষ্ঠানের নাম">`:'',school:S.nameImg?'':(S.name||'শিক্ষা প্রতিষ্ঠান'),addr:S.addr||'',phone:S.phone||'',exam:exam,name:o.name||'',cls:o.cls||'',roll:o.roll||'',sid:st&&st.id?st.id:(o.sid||'—'),father:st&&st.father?st.father:(o.father||'—'),year:ym?ym[0]:new Date().getFullYear(),ss:enriched,total:Number(o.total||0),full2:Number(o.full||0),gpa:o.fail?'0.00':Number(o.gpa||0).toFixed(2),grade:o.grade||'—',rank:o.rank||'—',status:o.fail?'Needs Improvement':'Passed',shift:o.shift||st&&st.shift||'—',group:o.group||st&&st.group||'—',examHeld:o.examHeld||o.examDate||'—',attendance:o.attendance||'---',qrid:qrid});
-}
+function msH(o){const st=o.sid?{id:o.sid,father:o.father}:MD('stu').find(x=>String(x.cls).toLowerCase()==String(o.cls).toLowerCase()&&String(x.roll)==String(o.roll)&&String(x.name).trim().toLowerCase()==String(o.name).trim().toLowerCase());return tt(tp('marksheet'),{extra:st?`<p style="margin:0">আইডি: ${esc(st.id||'')} · পিতা: ${esc(st.father||'')}</p>`:'',logo:S.logo?`<img src="${S.logo}" style="height:50px">`:'',school:S.name,addr:S.addr,exam:o.exam,name:o.name,cls:o.cls,roll:o.roll,ss:o.ss,total:o.total,full2:o.full,gpa:o.fail?'0.00 (অকৃতকার্য)':o.gpa.toFixed(2),grade:o.grade,rank:o.rank})}
 let rx='';const rc=()=>RD().filter(r=>r.exam==rx);
 function dlb(n,b){saveBlob(n,b)}
-const PCSS='body{font-family:sans-serif}.paper{border:3px double #2e7d32;padding:14px;font-size:14px}table{width:100%;border-collapse:collapse}td{border:1px solid #333;padding:4px 6px}.sig{display:flex;justify-content:space-between;margin-top:30px}h2{margin:4px}',hs=s=>'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></scr'+'ipt><style>'+PCSS+'</style>'+s+'<script>document.querySelectorAll(".rp-qr").forEach(function(q){new QRCode(q,{text:document.body.innerText,width:96,height:96})})</scr'+'ipt>';
+const PCSS='body{font-family:sans-serif}.paper{border:3px double #2e7d32;padding:14px;font-size:14px}table{width:100%;border-collapse:collapse}td{border:1px solid #333;padding:4px 6px}.sig{display:flex;justify-content:space-between;margin-top:30px}h2{margin:4px}',hs=s=>'<meta charset="utf-8"><style>'+PCSS+'</style>'+s;
 function xb(aoa){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Sheet1');return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/octet-stream'})}
 function tpl(){dlb('sample.xlsx',xb([['নাম','শ্রেণি','রোল','বাংলা','ইংরেজি','গণিত'],['রহিম','Seven',1,80,75,90],['করিম','Seven',2,65,70,30]]))}
 function dX(){const a=rc();dlb('result_sheet.xlsx',xb([['মেধা','নাম','শ্রেণি','রোল',...a[0].ss.map(x=>x.s),'মোট','GPA','গ্রেড']].concat(a.map(o=>[o.rank,o.name,o.cls,o.roll,...o.ss.map(x=>x.got),o.total,+o.gpa.toFixed(2),o.grade]))))}
@@ -539,4 +481,67 @@ let scStream=null,scTimer=null,scBusy=0,scLast='',scLastT=0;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nowT=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function stRec(a,s,dt){return a.findIndex(x=>x.date==dt&&x.type=='ছাত্র'&&(x.sid?x.sid==s.id:x.name==s.name))}
-function attSummary(){const dt=today(),st=MD('stu').filter(s=>s.st!='নিষ্ক্রিয়'),at=MD('att').filter(x=>
+function attSummary(){const dt=today(),st=MD('stu').filter(s=>s.st!='নিষ্ক্রিয়'),at=MD('att').filter(x=>x.date==dt&&x.type=='ছাত্র'),pr=at.filter(x=>x.st=='উপস্থিত');
+ const cls={};st.forEach(s=>{const c=cls[s.cls]=cls[s.cls]||[0,0];c[1]++});pr.forEach(x=>{const s=st.find(y=>y.id==x.sid||(!x.sid&&y.name==x.name));if(s)cls[s.cls][0]++});
+ return`<p><b>আজ (${dt}):</b> উপস্থিত <b style="color:var(--pr)">${pr.length}</b> / ${st.length} · অনুপস্থিত ${at.filter(x=>x.st=='অনুপস্থিত').length}</p><div>${Object.entries(cls).sort().map(([c,v])=>`<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border:1px solid var(--bd);border-radius:12px;font-size:.85rem">${esc(c)}: ${v[0]}/${v[1]}</span>`).join('')}</div><div class="tw" style="max-height:220px;overflow:auto;margin-top:6px"><table class="dt"><tr><th>সময়</th><th>আইডি</th><th>নাম</th><th>শ্রেণি</th><th>রোল</th></tr>${pr.slice().reverse().map(x=>`<tr><td>${esc(x.time||'')}</td><td>${esc(x.sid||'')}</td><td>${esc(x.name)}</td><td>${esc(x.cls||'')}</td><td>${esc(x.roll||'')}</td></tr>`).join('')||'<tr><td colspan="5">এখনও কেউ স্ক্যান করেনি</td></tr>'}</table></div>`}
+function scanBox(){return`<h2>📷 QR হাজিরা স্ক্যান</h2><div class="card" style="background:var(--bg)"><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="scStart()">📷 ক্যামেরা চালু</button><button class="gr" onclick="scStop()">⏹ বন্ধ</button><button class="gr" onclick="bulkAbs()">আজ যারা স্ক্যান করেনি → অনুপস্থিত</button></div><video id="scv" playsinline muted style="display:none;width:100%;max-width:340px;margin-top:8px;border-radius:8px;background:#000"></video><div style="margin-top:8px"><label>USB/ব্লুটুথ স্ক্যানার বা হাতে আইডি লিখে Enter চাপুন</label><input id="scin" placeholder="2026-0001" autocomplete="off" onkeydown="if(event.key=='Enter'){scanIn(this.value);this.value=''}"></div><div id="scr" style="margin-top:8px"></div></div><div id="scl">${attSummary()}</div><p><button class="gr" onclick="go('manage-att')">🗓️ সব উপস্থিতি রেকর্ড (ম্যানেজমেন্ট)</button></p>`}
+function attUI(){return`<h2>উপস্থিতি</h2><p><button onclick="go('admin-scan')">📷 QR স্ক্যান (অ্যাডমিন প্যানেল)</button></p>${attSummary()}<h3>সব রেকর্ড / হাতে সম্পাদনা</h3>${crud('att')}`}
+function scRes(ok,s,msg){const e=$('scr');if(!e)return;e.innerHTML=`<div style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;border:2px solid ${ok?'#2e7d32':'#c0392b'};background:${ok?'#e8f5e9':'#fdecea'};color:#222">${s&&s.photo?`<img src="${esc(s.photo)}" style="width:54px;height:66px;object-fit:cover;border-radius:6px">`:''}<div><div style="font-weight:700;font-size:1.05rem">${s?esc(s.name):''}</div>${s?`<div>${esc(s.cls)} · রোল ${esc(s.roll)} · ${esc(s.id)}</div>`:''}<div style="font-weight:700;color:${ok?'#2e7d32':'#c0392b'}">${msg}</div></div></div>`}
+function beep(ok){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=ok?880:220;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},ok?120:350);navigator.vibrate&&navigator.vibrate(ok?60:[80,60,80])}catch(e){}}
+function scanIn(t){t=String(t||'').trim().replace(/^SID:/i,'');if(!t)return;const nw=Date.now();if(t==scLast&&nw-scLastT<3000)return;scLast=t;scLastT=nw;
+ const s=MD('stu').find(x=>String(x.id)==t);if(!s){scRes(false,null,'❌ এই আইডির শিক্ষার্থী পাওয়া যায়নি: '+esc(t));beep(0);return}
+ if(s.st=='নিষ্ক্রিয়'){scRes(false,s,'⚠ শিক্ষার্থী নিষ্ক্রিয়');beep(0);return}
+ const a=MD('att'),dt=today(),k=stRec(a,s,dt);
+ if(k>=0&&a[k].st=='উপস্থিত'){scRes(true,s,'ℹ আজ আগেই উপস্থিত ('+esc(a[k].time||'')+')');beep(1);return}
+ const rec={date:dt,type:'ছাত্র',name:s.name,st:'উপস্থিত',sid:s.id,cls:s.cls,roll:s.roll,time:nowT()};if(k>=0)a[k]=rec;else a.push(rec);MS('att',a);
+ scRes(true,s,'✔ উপস্থিত — '+rec.time);beep(1);const l=$('scl');if(l)l.innerHTML=attSummary()}
+function bulkAbs(){const dt=today(),st=MD('stu').filter(s=>s.st!='নিষ্ক্রিয়'),a=MD('att'),L=st.filter(s=>stRec(a,s,dt)<0);if(!L.length){alert('সবার আজকের হাজিরা আগেই আছে');return}if(!confirm(L.length+' জনকে আজকের জন্য অনুপস্থিত চিহ্নিত করবেন?'))return;L.forEach(s=>a.push({date:dt,type:'ছাত্র',name:s.name,st:'অনুপস্থিত',sid:s.id,cls:s.cls,roll:s.roll,time:''}));MS('att',a);const l=$('scl');if(l)l.innerHTML=attSummary()}
+async function scStart(){if(scStream)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert('এই ব্রাউজারে ক্যামেরা সাপোর্ট নেই। USB স্ক্যানার বা আইডি লিখে ব্যবহার করুন।');return}
+ try{scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){alert('ক্যামেরা চালু হয়নি (অনুমতি দিন, অথবা পেজটি নতুন ট্যাবে সরাসরি Web App URL-এ খুলুন)। বিকল্প: USB স্ক্যানার / আইডি লিখে Enter।');return}
+ const v=$('scv');v.srcObject=scStream;v.style.display='block';try{await v.play()}catch(e){}
+ const bd=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ scTimer=setInterval(async()=>{if(scBusy||v.readyState<2)return;scBusy=1;try{let t='';if(bd){const r=await bd.detect(v);if(r[0])t=r[0].rawValue}else if(window.jsQR){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const im=cx.getImageData(0,0,cv.width,cv.height),r=jsQR(im.data,im.width,im.height);if(r)t=r.data}if(t)scanIn(t)}catch(e){}scBusy=0},250)}
+function scStop(){clearInterval(scTimer);scTimer=null;if(scStream){scStream.getTracks().forEach(t=>t.stop());scStream=null}const v=document.getElementById('scv');if(v){v.srcObject=null;v.style.display='none'}}
+addEventListener('hashchange',()=>{try{scStop()}catch(e){}});
+
+function fsUI(){const f=FS(),cs=cl2();return`<h2>ফি নির্ধারণ (শ্রেণি অনুযায়ী)</h2><div class="tw"><table class="dt"><tr><th>শ্রেণি</th>${HEADS.map(h=>`<th>${h}</th>`).join('')}</tr>${cs.map((c,ci)=>`<tr><td>${esc(c)}</td>${HEADS.map((h,hi)=>`<td><input id="fs_${ci}_${hi}" type="number" value="${(f[c]||{})[h]||''}" style="min-width:80px"></td>`).join('')}</tr>`).join('')}</table></div><p><button onclick="fsSave()">সংরক্ষণ</button></p><small>এই অঙ্ক ফি আদায়ের সময় স্বয়ংক্রিয় বসবে এবং রশিদে যাবে।</small>`}
+function fsSave(){const f={};cl2().forEach((c,ci)=>{f[c]={};HEADS.forEach((h,hi)=>f[c][h]=$('fs_'+ci+'_'+hi).value)});try{LS.setItem('m_fs',JSON.stringify(f))}catch(e){}alert('সংরক্ষিত')}
+function feeUI(){const a=MD('fee');return`<h2>ফি আদায় ও প্রাপ্তি রশিদ</h2><div class="grid"><div><label>শ্রেণি</label><select id="fc" onchange="fillAmt()">${cl2().map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div><label>রোল নং</label><input id="fr"></div><div><label>শিক্ষার্থীর নাম</label><input id="fn" list="mdl"></div><div><label>খাত</label><select id="fh" onchange="fillAmt()">${HEADS.map(h=>`<option>${h}</option>`).join('')}</select></div><div><label>মাস/বিবরণ</label><input id="fm" placeholder="ডিসেম্বর ২০২৬"></div><div><label>টাকা (শ্রেণি অনুযায়ী স্বয়ংক্রিয়)</label><input id="fa" type="number"></div></div><datalist id="mdl">${MD('stu').concat(MD('tea')).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist><button onclick="payStu()">ফি জমা ও রশিদ তৈরি</button><div id="rcp"></div>
+<h3>শিক্ষক বেতন</h3><div class="grid"><div><label>শিক্ষক</label><input id="tn" list="mdl"></div><div><label>মাস</label><input id="tm"></div><div><label>টাকা</label><input id="ta" type="number"></div></div><button class="gr" onclick="payTea()">বেতন লিখুন</button>
+<h3>সব লেনদেন</h3><div class="tw"><table class="dt"><tr><th>রশিদ</th><th>তারিখ</th><th>ধরন</th><th>আইডি</th><th>নাম</th><th>খাত/মাস</th><th>টাকা</th><th></th></tr>${a.map((r,i)=>[r,i]).reverse().map(([r,i])=>`<tr><td>${esc(r.rno||'')}</td><td>${esc(r.date)}</td><td>${esc(r.kind)}</td><td>${esc(r.sid||'')}</td><td>${esc(r.name)}</td><td>${esc(r.head||'')} ${esc(r.month)}</td><td>${esc(r.amt)}</td><td>${r.kind=='ছাত্র ফি'?`<button class="sm" onclick="rcpt(${i})">রশিদ</button> `:''}<button class="sm red" onclick="mrm('fee',${i})">✕</button></td></tr>`).join('')}</table></div><p><button class="gr" onclick="mex('fee')">Excel ডাউনলোড</button></p>`}
+function fillAmt(){const c=$('fc').value,h=$('fh').value;$('fa').value=(FS()[c]||{})[h]||''}
+function payStu(){const c=$('fc').value,r=$('fr').value.trim(),n=$('fn').value.trim().toLowerCase(),amt=+$('fa').value,s=MD('stu').find(x=>x.cls==c&&String(x.roll)==r&&String(x.name).trim().toLowerCase()==n);
+ if(!s){alert('এই শ্রেণি, রোল ও নামে শিক্ষার্থী পাওয়া যায়নি');return}if(!amt){alert('টাকার পরিমাণ দিন');return}
+ const rec={rno:newR(),date:new Date().toISOString().slice(0,10),kind:'ছাত্র ফি',sid:s.id,name:s.name,cls:c,roll:s.roll,month:$('fm').value,head:$('fh').value,amt},a=MD('fee');a.push(rec);MS('fee',a);mt();showRcp(rec)}
+function payTea(){const n=$('tn').value.trim(),a=+$('ta').value;if(!n||!a){alert('নাম ও টাকা দিন');return}const l=MD('fee');l.push({rno:'',date:new Date().toISOString().slice(0,10),kind:'শিক্ষক বেতন',sid:'',name:n,cls:'',roll:'',month:$('tm').value,head:'বেতন',amt:a});MS('fee',l);mt()}
+function rcptH(r){const brand=`<div class="brand-head">${S.logo?`<img class="brand-logo" src="${S.logo}">`:'<div></div>'}<div class="brand-center">${S.nameImg?`<img class="brand-name" src="${S.nameImg}">`:`<div class="brand-text">${esc(S.name)}</div>`}<div class="brand-address">${esc(S.addr)}</div>${S.phone?`<div class="brand-phone">☎ ${esc(S.phone)}</div>`:''}</div><div></div></div>`;return tt(tp('receipt'),{logo:brand,school:S.name,addr:S.addr,...r})}
+function showRcp(r){$('rcp').innerHTML=rcptH(r)+`<p><button onclick="toPDF(this.parentNode.previousElementSibling,'receipt_${r.rno}.pdf')">📄 রশিদ PDF ডাউনলোড</button></p>`;$('rcp').scrollIntoView()}
+function rcpt(i){showRcp(MD('fee')[i])}
+
+const pubBar=()=>`<div class="card" style="background:var(--bg)"><small id="sst">✔ সব তথ্য স্বয়ংক্রিয়ভাবে Google Sheets-এ সংরক্ষিত হয়।</small></div>`;
+function saveManagementCredentials(){const u=$('newAdminUser').value.trim(),p=$('newAdminPass').value,t=$('newTeacherPass').value;if(!u){alert('ইউজার আইডি দিন');return}srv('setManagementCredentials',[TOK,u,p,t],()=>{$('credentialStatus').textContent='✔ লগইন সেটিংস সংরক্ষিত হয়েছে। পরেরবার নতুন ইউজার আইডি ও পাসওয়ার্ড ব্যবহার করুন।';$('newAdminPass').value='';$('newTeacherPass').value=''},e=>alert((e&&e.message)||e))}
+addEventListener('hashchange',()=>{try{sessionStorage.setItem('hash',location.hash)}catch(e){}});
+try{if(!location.hash){const h=sessionStorage.getItem('hash');if(h)location.hash=h}}catch(e){}
+try{const t=sessionStorage.getItem('tok');if(t){TOK=t;ROLE='admin';loadAdmin(()=>route())}}catch(e){}
+route();
+</script>
+<script>
+(function(){
+ var main=document.getElementById('app-main');
+ function start(init){
+  window.publicInit_=function(){return init};
+  var s=document.createElement('script');s.text=main.textContent;document.body.appendChild(s);
+ }
+ if(!window.WEBAPP_URL){
+  document.body.insertAdjacentHTML('afterbegin','<div style="background:#fff3cd;color:#664d03;padding:12px;font:14px sans-serif;text-align:center">⚠ সেটআপ বাকি: index.html-এ WEBAPP_URL বসানো হয়নি।</div>');
+  start({cfg:null,classes:[]});return;
+ }
+ var t=new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},20000)});
+ Promise.race([window.__call('publicInit',[]),t]).then(start,function(e){
+  document.body.insertAdjacentHTML('afterbegin','<div style="background:#f8d7da;color:#58151c;padding:12px;font:14px sans-serif;text-align:center">সার্ভারের সাথে যুক্ত হওয়া যাচ্ছে না। কিছুক্ষণ পর রিফ্রেশ করুন।</div>');
+  start({cfg:null,classes:[]});
+ });
+})();
+</script>
+</body>
+</html>
