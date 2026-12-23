@@ -5,7 +5,7 @@ window.addEventListener('error',function(e){try{var h=document.getElementById('v
 </script>
 <script>
 /* ===== সেটআপ: Apps Script Web App URL এখানে বসান (https://script.google.com/macros/s/.../exec) ===== */
-window.WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwRXZarvzqXtmDMHBoqtLCISUPKxcOtbVcGeoqTbz3gnS5QRDnu_pwKP1c7s99rSaXJlw/exec';
+window.WEBAPP_URL = '';
 /* ================================================================================================ */
 (function(){
  function call(fn,args){
@@ -95,7 +95,15 @@ label{font-size:.82rem;color:var(--mu);display:block}input[type=checkbox]{width:
 <div id="v-admin" class="view"><div class="top"><h1>⚙ অ্যাডমিন প্যানেল</h1><div style="margin-left:auto;display:flex;gap:8px"><span id="ssb" style="align-self:center;font-size:.75rem"></span><button class="lg" style="margin:0" title="ম্যানেজমেন্ট" onclick="go('manage')">🏫 ম্যানেজমেন্ট</button><button class="lg" style="margin:0" onclick="location.hash='home'">← সাইট</button><button class="lg" style="margin:0" onclick="logout()">⎋</button></div></div><main><div class="ab"><div class="tb" id="tb"></div><div class="card" id="ad"></div></div><div style="text-align:center;font-size:.85rem;color:var(--mu);margin-top:12px">ডেভেলপার: <b>Md Razaul Korim</b></div></main></div>
 
 <div id="v-manage" class="view"><div class="top"><h1>🏫 ম্যানেজমেন্ট</h1><button class="lg" onclick="location.hash='home'">← হোম</button></div><main><div class="ab"><div class="tb" id="mtb"></div><div><div class="card" id="mc"></div><div id="mcx"></div></div></div></main></div>
-<div id="md"><div class="bx"><h3 style="margin-top:0">অ্যাডমিন লগইন</h3><label>ইউজার আইডি</label><input id="loginUser" autocomplete="username" placeholder="ইউজার আইডি"><label style="margin-top:8px">পাসওয়ার্ড / PIN</label><input type="password" id="pw" autocomplete="current-password" placeholder="পাসওয়ার্ড"><p><button onclick="doL()">প্রবেশ</button> <button class="gr" onclick="md.style.display='none'">বাতিল</button></p></div></div>
+<div id="md"><div class="bx"><div id="lgBox"><h3 style="margin-top:0">অ্যাডমিন লগইন</h3><label>ইউজার আইডি</label><input id="loginUser" autocomplete="username" placeholder="ইউজার আইডি"><label style="margin-top:8px">পাসওয়ার্ড / PIN</label><input type="password" id="pw" autocomplete="current-password" placeholder="পাসওয়ার্ড"><p><button onclick="doL()">প্রবেশ</button> <button class="gr" onclick="md.style.display='none'">বাতিল</button></p><p style="margin-bottom:0"><a href="javascript:void 0" onclick="fpShow(true)" style="color:var(--pr)">পাসওয়ার্ড ভুলে গেছেন?</a></p></div>
+<div id="fpBox" style="display:none"><h3 style="margin-top:0">পাসওয়ার্ড রিকভারি</h3>
+<p style="font-size:.85rem">“কোড পাঠান” চাপলে প্রতিষ্ঠানের রিকভারি ইমেইলে ৬ সংখ্যার কোড যাবে।</p>
+<button id="fpSend" onclick="fpSendCode()">কোড পাঠান</button>
+<label style="margin-top:8px">ইমেইলে পাওয়া কোড</label><input id="fpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+<label style="margin-top:8px">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="fpNew" type="password" autocomplete="new-password">
+<label style="margin-top:8px">নতুন পাসওয়ার্ড আবার লিখুন</label><input id="fpNew2" type="password" autocomplete="new-password">
+<p id="fpMsg" style="font-size:.85rem" aria-live="polite"></p>
+<p style="margin-bottom:0"><button onclick="fpReset()">পাসওয়ার্ড বদলান</button> <button class="gr" onclick="fpShow(false)">← লগইন</button></p></div></div></div>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -250,7 +258,18 @@ function touch(){lastAct=Date.now()}
 function chkAuth(){return ROLE=='admin'&&!!TOK&&Date.now()-lastAct<IDLE}
 function logout(m){TOK='';ROLE='';try{sessionStorage.removeItem('tok')}catch(e){}['rdb','m_stu','m_tea','m_att','m_fee','m_acc','apps','m_fs'].forEach(k=>delete mem[k]);if(m)alert(m);if(/^#(admin|manage)/.test(location.hash))location.hash='home'}
 setInterval(()=>{if(ROLE=='admin'&&TOK&&!chkAuth())logout('১০ মিনিট নিষ্ক্রিয় থাকায় স্বয়ংক্রিয়ভাবে লগআউট হয়েছে')},15000);
-function openL(){if(chkAuth()){go('admin');return}md.style.display='flex';$('pw').focus()}
+function openL(){if(chkAuth()){go('admin');return}md.style.display='flex';fpShow(false)}
+/* ===== পাসওয়ার্ড রিকভারি ===== */
+function fpShow(on){$('lgBox').style.display=on?'none':'block';$('fpBox').style.display=on?'block':'none';['fpCode','fpNew','fpNew2'].forEach(i=>$(i).value='');$('fpMsg').textContent='';if(!on)$('pw').focus()}
+function fpSay(m){$('fpMsg').textContent=m}
+function fpSendCode(){const b=$('fpSend');b.disabled=true;fpSay('কোড পাঠানো হচ্ছে…');
+ srv('requestPasswordReset',[],r=>{fpSay('কোড পাঠানো হয়েছে: '+((r&&r.to)||'রিকভারি ইমেইল')+' (১০ মিনিট কার্যকর)। Spam ফোল্ডারও দেখুন।');setTimeout(()=>{b.disabled=false},60000)},e=>{b.disabled=false;fpSay('⚠ '+e.message)})}
+function fpReset(){const c=$('fpCode').value.trim(),p=$('fpNew').value;
+ if(!/^\d{6}$/.test(c)){fpSay('৬ সংখ্যার কোড দিন।');return}
+ if(p.length<6){fpSay('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');return}
+ if(p!==$('fpNew2').value){fpSay('দুটি পাসওয়ার্ড মিলছে না।');return}
+ fpSay('বদলানো হচ্ছে…');
+ srv('resetPasswordWithCode',[c,p],r=>{fpShow(false);$('loginUser').value=(r&&r.user)||'';alert('পাসওয়ার্ড বদলানো হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।')},e=>fpSay('⚠ '+e.message))}
 function loadAdmin(cb){srv('getAdmin',[TOK],d=>{Object.keys(d).forEach(k=>mem[k]=d[k]);if(cb)cb()},e=>{logout();alert((e&&e.message)||e)})}
 function doL(){srv('login',[$('pw').value,'admin',$('loginUser').value||'admin'],r=>{if(!r.ok){alert('ভুল পাসওয়ার্ড');return}TOK=r.tok;ROLE='admin';try{sessionStorage.setItem('tok',TOK)}catch(e){}lastAct=Date.now();md.style.display='none';$('pw').value='';$('loginUser').value='';loadAdmin(()=>{location.hash='admin';route()})})}
 function route(){const h=(location.hash||'#home').slice(1),p=h.split('-'),b=p[0],sub=p.slice(1).join('-');
@@ -296,10 +315,12 @@ async function addL(k,t,f,l){const v=$(t).value.trim(),fi=$(f).files[0];if(!v)re
 /* admission */
 const cl=()=>S.adm.cls.split(',').map(x=>x.trim()).filter(Boolean);
 function allAdmFields(){return FD.filter(f=>S.adm.on[f[0]]).map(f=>[f[0],f[1],f[2],null,S.adm.required&&S.adm.required[f[0]]===true]).concat((S.adm.customFields||[]).filter(f=>f&&f.id&&f.enabled!==false).map(f=>[f.id,f.label||f.id,f.type||'text',null,f.required===true]));}
+/* ভর্তি ফরমের ঘরের ভেতরের নির্দেশনা — এখানে বদলানো যাবে */
+const AHINT={nameEn:'ইংরেজিতে লিখুন',fEn:'ইংরেজিতে লিখুন',mEn:'ইংরেজিতে লিখুন',nameBn:'বাংলায় লিখুন',addr:'বাংলায় লিখুন',occ:'বাংলায় লিখুন',ps:'বাংলায় লিখুন',gn:'বাংলায় লিখুন'};
 function afm(){const a=S.adm;$('an2').textContent=a.title;ao.style.display='none';af.style.display='block';
  const fields=allAdmFields().map(function(f){const id=f[0],label=f[1],type=f[2],req=f[4]===true;let control='';
  if(Array.isArray(type)){control='<select id="a_'+id+'" '+(req?'required':'')+'><option value="">-- বাছাই করুন --</option>'+type.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>';}
- else{control='<input id="a_'+id+'" type="'+esc(type||'text')+'" '+(req?'required':'')+'>';}
+ else{const hint=AHINT[id]?' placeholder="'+AHINT[id]+'"':'';control='<input id="a_'+id+'" type="'+esc(type||'text')+'"'+hint+' '+(req?'required':'')+'>';}
  return '<div><label>'+esc(label)+(req?' <b style="color:#d00">*</b>':'')+'</label>'+control+'</div>';
  }).join('');
  af.innerHTML=tt(tp('admform'),{title:a.title,clsopts:cl().map(c=>'<option>'+esc(c)+'</option>').join(''),fields:fields});
