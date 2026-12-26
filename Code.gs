@@ -13,7 +13,7 @@
  *    Drive-এ একটি নতুন ফোল্ডার বানিয়ে তার লিংক কপি করে নিচের '' এর ভিতরে দিন।
  *    উদাহরণ: 'https://drive.google.com/drive/folders/1AbCdEfG...'
  * ============================================================ */
-const DRIVE_FOLDER_LINK = '';
+const DRIVE_FOLDER_LINK = 'https://script.google.com/macros/s/AKfycbwRXZarvzqXtmDMHBoqtLCISUPKxcOtbVcGeoqTbz3gnS5QRDnu_pwKP1c7s99rSaXJlw/exec';
 
 function folder_() {
   const m = String(DRIVE_FOLDER_LINK || '').match(/[-\w]{25,}/);
