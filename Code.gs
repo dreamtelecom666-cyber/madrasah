@@ -3,7 +3,7 @@
  * ফাইল: Code.gs  (শুধু এই একটি ফাইল লাগবে; ফ্রন্টএন্ড GitHub Pages-এর index.html)
  *
  * ডাটাবেস = আলাদা আলাদা Google Sheets (Drive-এ স্বয়ংক্রিয় তৈরি হয়):
- *   Site(Config,Meta) · Results · Students · Teachers · Attendance · Fees · Accounts · Applications
+ *   Site(Config,Meta) · Payments · Devices · Punches · Results · Students · Teachers · Attendance · Fees · Accounts · Applications
  * পাসওয়ার্ড: Project Settings → Script properties → ADMIN_PASSWORD, TEACHER_PASSWORD
  *            (না দিলে ডিফল্ট admin123 / teacher123 — লগইনের পর অবশ্যই বদলান)
  */
@@ -13,21 +13,21 @@
  *    Drive-এ একটি নতুন ফোল্ডার বানিয়ে তার লিংক কপি করে নিচের '' এর ভিতরে দিন।
  *    উদাহরণ: 'https://drive.google.com/drive/folders/1AbCdEfG...'
  * ============================================================ */
-const DRIVE_FOLDER_LINK = 'https://drive.google.com/drive/folders/ 1hdi4EhUItAetNWHKs1etAa5wmaVJoPw4';
+const DRIVE_FOLDER_LINK = '';
 
 function folder_() {
-  const m = String(DRIVE_FOLDER_LINK || 'https://drive.google.com/drive/folders/ 1hdi4EhUItAetNWHKs1etAa5wmaVJoPw4').match(/[-\w]{25,}/);
+  const m = String(DRIVE_FOLDER_LINK || '').match(/[-\w]{25,}/);
   if (!m) return null;
   try { return DriveApp.getFolderById(m[0]); }
   catch (e) { throw new Error('Drive ফোল্ডারের লিংক ঠিক নয় বা অনুমতি নেই — Code.gs-এর DRIVE_FOLDER_LINK দেখুন'); }
 }
 
-const BOOKS = ['Site', 'Results', 'Students', 'Teachers', 'Attendance', 'Fees', 'Accounts', 'Applications'];
+const BOOKS = ['Site', 'Results', 'Students', 'Teachers', 'Attendance', 'Fees', 'Accounts', 'Applications', 'Payments', 'Devices', 'Punches'];
 // ক্লায়েন্টের key → [Sheet ফাইল, ট্যাব]
 const KEYMAP = {
   rdb: ['Results', 'Results'], m_stu: ['Students', 'Students'], m_tea: ['Teachers', 'Teachers'],
   m_att: ['Attendance', 'Attendance'], m_fee: ['Fees', 'Fees'], m_acc: ['Accounts', 'Accounts'],
-  apps: ['Applications', 'Applications']
+  apps: ['Applications', 'Applications'], m_dev: ['Devices', 'Devices']
 };
 const META = ['m_fs', 'm_seq', 'm_rseq'];
 const SESSION_SEC = 600; // ১০ মিনিট নিষ্ক্রিয় হলে সেশন শেষ
@@ -39,7 +39,10 @@ const API = {
   submitApplication: submitApplication, getAdmin: getAdmin,
   getApplications: getApplications, saveKey: saveKey, uploadMarks: uploadMarks,
   deleteExam: deleteExam, setManagementCredentials: setManagementCredentials,
-  changePw: changePw
+  changePw: changePw,
+  loginDev: loginDev, findStudentForPay: findStudentForPay, submitPayment: submitPayment,
+  checkPayment: checkPayment, getPayments: getPayments, setPaymentStatus: setPaymentStatus,
+  devicePunch: devicePunch, devicePunchBatch: devicePunchBatch, getPunches: getPunches
 };
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -309,27 +312,7 @@ function getApplications(tok) {
   return loadTable_('Applications', 'Applications');
 }
 
-function saveKey(tok, key, val) {
-  auth_(tok, ['admin']);
-  return lock_(function () {
-    if (key === 'cfg2') {
-      const c = JSON.parse(val); delete c.pw; delete c.tpw;
-      saveConfig_(JSON.stringify(c));
-    } else if (KEYMAP[key] && key !== 'rdb') {
-      let arr = JSON.parse(val);
-      if (key === 'apps') { // নতুন আবেদন হারানো ঠেকাতে মার্জ
-        const ex = loadTable_('Applications', 'Applications'), map = {};
-        ex.forEach(function (x) { map[x.code] = x; });
-        arr.forEach(function (x) { map[x.code] = x; });
-        arr = Object.keys(map).map(function (k) { return map[k]; });
-      }
-      saveTable_(KEYMAP[key][0], KEYMAP[key][1], arr);
-    } else if (META.indexOf(key) >= 0) {
-      setMeta_(key, val);
-    } else throw new Error('অজানা key');
-    return true;
-  });
-}
+/* saveKey — নিচে 'নতুন অংশ'-এ আছে (ডেভেলপার/অ্যাডমিন/শিক্ষক অনুমতিসহ) */
 
 /* ---------- ফলাফল: নম্বর থেকে মোট/GPA/গ্রেড/মেধাক্রম সার্ভারই বের করে ---------- */
 function num_(v) { const n = parseFloat(bn_(v)); return isNaN(n) ? 0 : n; }
@@ -401,4 +384,190 @@ function deleteExam(tok, exam) {
     saveTable_('Results', 'Results', all);
     return all.map(numRes_);
   });
+}
+
+/* ================= নতুন অংশ: অনলাইন ফি · পাঞ্চ মেশিন · ডেভেলপার · শিক্ষক-অনুমতি ================= */
+/* Script properties: DEV_PASSWORD (ডেভেলপার লগইনের জন্য অবশ্যই), DEV_USER (ঐচ্ছিক) */
+const CONTENT_CFG_KEYS = ['notices', 'results', 'rs', 'gallery', 'dls'];            // অ্যাডমিন প্যানেলের কনটেন্ট (শিক্ষকও পারে)
+const ADMIN_CFG_KEYS = ['pay', 'mcode', 'mcodeBy'].concat(CONTENT_CFG_KEYS);    // অ্যাডমিন যে কনফিগ অংশ বদলাতে পারে
+
+/* ---------- saveKey (আগেরটির বদলে) ---------- */
+function saveKey(tok, key, val) {
+  const role = auth_(tok, ['admin', 'teacher', 'developer']);
+  return lock_(function () {
+    if (key === 'cfg2') {
+      const inc = JSON.parse(val); delete inc.pw; delete inc.tpw;
+      if (role === 'developer') { saveConfig_(JSON.stringify(inc)); return true; }
+      let cur = {};
+      try { cur = JSON.parse(loadConfig_() || '{}'); } catch (e) { cur = {}; }
+      const allowed = role === 'teacher' ? CONTENT_CFG_KEYS : ADMIN_CFG_KEYS;   // শিক্ষক শুধু কনটেন্ট অংশ
+      allowed.forEach(function (k) { if (inc[k] !== undefined) cur[k] = inc[k]; });
+      saveConfig_(JSON.stringify(cur));
+      return true;
+    }
+    if (role !== 'admin') throw new Error('অনুমতি নেই');
+    if (KEYMAP[key] && key !== 'rdb') {
+      let arr = JSON.parse(val);
+      if (key === 'apps') { // নতুন আবেদন হারানো ঠেকাতে মার্জ
+        const ex = loadTable_('Applications', 'Applications'), map = {};
+        ex.forEach(function (x) { map[x.code] = x; });
+        arr.forEach(function (x) { map[x.code] = x; });
+        arr = Object.keys(map).map(function (k) { return map[k]; });
+      }
+      saveTable_(KEYMAP[key][0], KEYMAP[key][1], arr);
+    } else if (META.indexOf(key) >= 0) {
+      setMeta_(key, val);
+    } else throw new Error('অজানা key');
+    return true;
+  });
+}
+
+/* ---------- ডেভেলপার লগইন (গোপন পেজ #dev) ---------- */
+function loginDev(user, pw) {
+  const pr = PropertiesService.getScriptProperties(), real = pr.getProperty('DEV_PASSWORD');
+  if (!real) throw new Error('ডেভেলপার লগইন চালু নেই — Script properties-এ DEV_PASSWORD দিন');
+  const c = CacheService.getScriptCache(), fails = +c.get('DEVFAIL') || 0;
+  if (fails >= 5) throw new Error('অনেকবার ভুল হয়েছে — ১০ মিনিট পর চেষ্টা করুন');
+  if (String(user || '') !== (pr.getProperty('DEV_USER') || 'developer') || String(pw || '') !== real) {
+    c.put('DEVFAIL', String(fails + 1), 600);
+    return { ok: false };
+  }
+  c.put('DEVFAIL', '0', 1);
+  const tok = Utilities.getUuid();
+  c.put('T_' + tok, 'developer', SESSION_SEC);
+  return { ok: true, tok: tok, role: 'developer' };
+}
+
+/* ---------- শিক্ষার্থীর অনলাইন ফি ---------- */
+function now_() { return Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss'); }
+function rate_(name, max) { // পাবলিক ফাংশনে সরল রেট-লিমিট (প্রতি মিনিটে)
+  const c = CacheService.getScriptCache(), k = 'RL_' + name + '_' + Math.floor(Date.now() / 60000), n = (+c.get(k) || 0) + 1;
+  if (n > max) throw new Error('অনেক বেশি অনুরোধ — এক মিনিট পর চেষ্টা করুন');
+  c.put(k, String(n), 90);
+}
+function findStu_(cls, roll, name) {
+  const c = nz_(cls), n = nz_(name);
+  if (!c || !n || !String(roll || '').trim()) return null;
+  return loadTable_('Students', 'Students').filter(function (x) {
+    return nz_(x.cls) === c && rollEq_(x.roll, roll) && (x.st || '') !== 'নিষ্ক্রিয়' &&
+      (nz_(x.name) === n || (x.nameBn && nz_(x.nameBn) === n));
+  })[0] || null;
+}
+function findStudentForPay(cls, roll, name) {
+  rate_('find', 40);
+  const s = findStu_(cls, roll, name);
+  if (!s) throw new Error('এই শ্রেণি, রোল ও নামে শিক্ষার্থী পাওয়া যায়নি। নাম হুবহু লিখুন।');
+  return { id: String(s.id), name: String(s.name), cls: String(s.cls), roll: String(s.roll) };
+}
+function headText_(items) {
+  const g = {}, order = [];
+  (Array.isArray(items) ? items : []).forEach(function (x) { if (!g[x.head]) { g[x.head] = []; order.push(x.head); } if (x.month) g[x.head].push(x.month); });
+  return order.map(function (h) { return h + (g[h].length ? ' (' + g[h].join(', ') + ')' : ''); }).join('; ');
+}
+function submitPayment(rec) {
+  rate_('pay', 20);
+  rec = rec || {};
+  const s = findStu_(rec.cls, rec.roll, rec.name);
+  if (!s) throw new Error('শিক্ষার্থী যাচাই হয়নি');
+  const items = (Array.isArray(rec.items) ? rec.items : []).slice(0, 40).map(function (x) {
+    return { head: String(x.head || '').substr(0, 60), month: String(x.month || '').substr(0, 40), amt: Math.max(0, Math.round(+x.amt || 0)) };
+  }).filter(function (x) { return x.head && x.amt > 0; });
+  if (!items.length) throw new Error('কোনো ফি নির্বাচন করা হয়নি');
+  const amt = items.reduce(function (t, x) { return t + x.amt; }, 0);
+  if (amt > 500000) throw new Error('টাকার পরিমাণ অস্বাভাবিক বেশি');
+  const method = String(rec.method || '').substr(0, 40);
+  const trx = String(rec.trx || '').toUpperCase().replace(/[^A-Z0-9]/g, '').substr(0, 30);
+  const sender = String(rec.sender || '').replace(/[^0-9+A-Za-z ]/g, '').substr(0, 40);
+  if (!method) throw new Error('পেমেন্ট মাধ্যম দিন');
+  if (trx.length < 6) throw new Error('সঠিক ট্রানজেকশন আইডি দিন');
+  return lock_(function () {
+    const all = loadTable_('Payments', 'Payments');
+    if (all.some(function (x) { return String(x.trx) === trx && String(x.method) === method && x.status !== 'বাতিল'; }))
+      throw new Error('এই ট্রানজেকশন আইডি আগেই জমা দেওয়া হয়েছে');
+    if (all.filter(function (x) { return String(x.sid) === String(s.id) && x.status === 'অপেক্ষমান'; }).length >= 10)
+      throw new Error('এই শিক্ষার্থীর অনেকগুলো পেমেন্ট যাচাই বাকি — আগে সেগুলো যাচাই হতে দিন');
+    const code = 'PAY-' + Utilities.getUuid().replace(/[^a-zA-Z0-9]/g, '').substr(0, 8).toUpperCase();
+    all.push({ code: code, date: now_(), sid: s.id, name: s.name, cls: s.cls, roll: s.roll, items: items, amt: amt,
+      method: method, sender: sender, trx: trx, note: String(rec.note || '').substr(0, 200), status: 'অপেক্ষমান', rno: '', reason: '' });
+    saveTable_('Payments', 'Payments', all);
+    return { ok: true, code: code, amt: amt };
+  });
+}
+function checkPayment(code) {
+  rate_('chk', 40);
+  code = String(code || '').trim().toUpperCase();
+  const r = loadTable_('Payments', 'Payments').filter(function (x) { return String(x.code) === code; })[0];
+  if (!r) throw new Error('এই রেফারেন্স কোডে কোনো পেমেন্ট পাওয়া যায়নি');
+  const out = { status: r.status, date: r.date, amt: +r.amt || 0, head: headText_(r.items), reason: r.status === 'বাতিল' ? (r.reason || '') : '', rec: null };
+  if (r.status === 'গৃহীত') out.rec = { rno: r.rno, date: String(r.date).substr(0, 10), name: r.name, sid: r.sid, cls: r.cls, roll: r.roll,
+    head: headText_(r.items), month: '', amt: +r.amt || 0, pm: r.method + ' · TrxID ' + r.trx };
+  return out;
+}
+function getPayments(tok) {
+  auth_(tok, ['admin']);
+  return loadTable_('Payments', 'Payments').reverse().slice(0, 1500);
+}
+function setPaymentStatus(tok, code, status, extra) {
+  auth_(tok, ['admin']);
+  if (['গৃহীত', 'বাতিল', 'অপেক্ষমান'].indexOf(status) < 0) throw new Error('অবৈধ অবস্থা');
+  return lock_(function () {
+    const all = loadTable_('Payments', 'Payments'), r = all.filter(function (x) { return String(x.code) === String(code); })[0];
+    if (!r) throw new Error('পেমেন্ট পাওয়া যায়নি');
+    if (r.status === 'গৃহীত' && status !== 'গৃহীত') throw new Error('গৃহীত পেমেন্ট বদলানো যায় না');
+    if (r.status === 'গৃহীত' && status === 'গৃহীত') return true;   // আগেই গৃহীত — একই রশিদ নম্বর বহাল
+    r.status = status;
+    if (status === 'গৃহীত') r.rno = String(extra || '');
+    if (status === 'বাতিল') r.reason = String(extra || '').substr(0, 200);
+    saveTable_('Payments', 'Payments', all);
+    return true;
+  });
+}
+
+/* ---------- পাঞ্চ মেশিন ---------- */
+function parseTs_(ts) {
+  if (!ts) return now_();
+  const m = String(ts).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) throw new Error('তারিখ-সময়ের ফরম্যাট ভুল (yyyy-MM-dd HH:mm:ss)');
+  const p = function (v) { return ('0' + v).slice(-2); };
+  return m[1] + '-' + p(m[2]) + '-' + p(m[3]) + ' ' + p(m[4]) + ':' + m[5] + ':' + p(m[6] || '00');
+}
+function devOf_(key) {
+  key = String(key || '');
+  if (key.length < 16) throw new Error('অবৈধ ডিভাইস কী');
+  const d = loadTable_('Devices', 'Devices').filter(function (x) { return String(x.key) === key && String(x.on) !== '0' && x.type === 'hook'; })[0];
+  if (!d) throw new Error('অবৈধ ডিভাইস কী');
+  return d;
+}
+function appendPunches_(dev, list) {
+  return lock_(function () {
+    const all = loadTable_('Punches', 'Punches'), seen = {};
+    all.forEach(function (x) { seen[x.dev + '|' + x.pid + '|' + x.t] = 1; });
+    let n = 0;
+    list.forEach(function (p) {
+      const pid = String(p.pid || '').trim().substr(0, 40);
+      if (!pid) return;
+      const t = parseTs_(p.t), k = dev.name + '|' + pid + '|' + t;
+      if (seen[k]) return;
+      seen[k] = 1; n++;
+      all.push({ id: Utilities.getUuid().substr(0, 10), t: t, dev: dev.name, pid: pid });
+    });
+    if (n) saveTable_('Punches', 'Punches', all.slice(-5000));
+    return n;
+  });
+}
+function devicePunch(key, pid, ts) {
+  rate_('dp', 300);
+  const dev = devOf_(key);
+  return { ok: true, added: appendPunches_(dev, [{ pid: pid, t: ts }]) };
+}
+function devicePunchBatch(key, list) {
+  rate_('dpb', 60);
+  const dev = devOf_(key);
+  if (!Array.isArray(list) || !list.length) throw new Error('তালিকা ফাঁকা');
+  return { ok: true, added: appendPunches_(dev, list.slice(0, 300)) };
+}
+function getPunches(tok, days) {
+  auth_(tok, ['admin']);
+  const from = Utilities.formatDate(new Date(Date.now() - (+days || 7) * 86400000), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss');
+  return loadTable_('Punches', 'Punches').filter(function (x) { return String(x.t) >= from; }).slice(-3000);
 }
