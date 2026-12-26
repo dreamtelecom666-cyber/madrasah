@@ -1151,7 +1151,7 @@ function payHeadText(items){const g={};arr_(items).forEach(x=>{g[x.head]=g[x.hea
 function navT(D2){let h=tt(tp('nav'),D2);
  const re=/<a\b[^>]*href="#admission"[^>]*>[\s\S]*?<\/a>/,rp=/<a\b[^>]*href="#pay"[^>]*>[\s\S]*?<\/a>/;
  const ma=h.match(re);let pl=(h.match(rp)||[''])[0];h=h.replace(rp,'');
- if(S.pay.on&&!pl)pl='<a href="#pay">ফি পরিশোধ</a>';if(!S.pay.on)pl='';
+ if(!pl)pl='<a href="#pay">ফি পরিশোধ</a>';
  let ins='';if(ma){h=h.replace(re,'');ins=ma[0]}ins+=pl;
  if(ins){const k=h.indexOf('</a>');h=k<0?h+ins:h.slice(0,k+4)+ins+h.slice(k+4)}return h}
 
