@@ -13,10 +13,10 @@
  *    Drive-এ একটি নতুন ফোল্ডার বানিয়ে তার লিংক কপি করে নিচের '' এর ভিতরে দিন।
  *    উদাহরণ: 'https://drive.google.com/drive/folders/1AbCdEfG...'
  * ============================================================ */
-const DRIVE_FOLDER_LINK = '';
+const DRIVE_FOLDER_LINK = 'https://drive.google.com/drive/folders/1hdi4EhUItAetNWHKs1etAa5wmaVJoPw4';
 
 function folder_() {
-  const m = String(DRIVE_FOLDER_LINK || '').match(/[-\w]{25,}/);
+  const m = String(DRIVE_FOLDER_LINK || 'https://drive.google.com/drive/folders/1hdi4EhUItAetNWHKs1etAa5wmaVJoPw4').match(/[-\w]{25,}/);
   if (!m) return null;
   try { return DriveApp.getFolderById(m[0]); }
   catch (e) { throw new Error('Drive ফোল্ডারের লিংক ঠিক নয় বা অনুমতি নেই — Code.gs-এর DRIVE_FOLDER_LINK দেখুন'); }
